@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Rejestrator Alicji</title>
+<style>
+  /* wygląd w stylu Samplitude Music Studio 14 – 840 px, okno na środku */
+  body{margin:0;min-height:100vh;box-sizing:border-box;align-items:center;background:#a6a8b8;color:#1a1a1a;font:10px Tahoma,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:18px 0}
+  #panel{width:840px;background:#c9cad3;border:1px solid #3c3f55;
+    box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #8a8a96,3px 3px 0 rgba(0,0,0,.25)}
+  .brand{display:flex;justify-content:space-between;align-items:center;padding:4px 6px;
+    background:linear-gradient(#3d8af7,#0a5ce0 45%,#0446c4);border-bottom:1px solid #032f8a}
+  .brand h1{margin:0;font:bold 10px Tahoma,sans-serif;letter-spacing:.4px;color:#fff;text-shadow:1px 1px 0 #02246b}
+  .brand span{font:bold 10px Tahoma,sans-serif;color:#e8f0ff}
+  #main{padding:7.5px 9px 9px}
+  .dev{display:flex;gap:7.5px;align-items:center;margin:4px 0}
+  .dev b{width:15px;color:#444}
+
+  /* okno ścieżek */
+  #arr{border:2px solid;border-color:#6c6e7a #fff #fff #6c6e7a;background:#b9bbc6}
+  #arrC{display:block;width:100%}
+
+  /* mikser */
+  #mix{display:flex;gap:12px;align-items:flex-start;margin-top:7.5px;padding:9px;border:1px solid #8a8a96;box-shadow:1px 1px 0 #fff,inset 1px 1px 0 #fff}
+  #jacks{display:flex;flex-direction:column;gap:12px;width:97.5px;padding-top:3px}
+  .jack{position:relative;width:93px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#222}
+  .jack .h{display:flex;gap:4px;align-items:center;letter-spacing:.4px}
+  .jack .led{width:5px;height:5px;border-radius:50%;background:#7a7a84}
+  .jack .led.g{background:#3c3;box-shadow:0 0 4px #3c3}
+  .jack .o{width:25.5px;height:25.5px;border-radius:50%;box-shadow:0 1px 2px #333;
+    background:radial-gradient(circle,#000 0 5px,#9b9da3 6px 8px,#2a2b2f 9px 11px,#6a6c72 12px)}
+  .jack .n{max-width:87px;padding:1px 3px;background:#fff;border:1px solid #7a7a86;box-shadow:inset 1px 1px 0 #555;
+    color:#0a2a8a;font:10px monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jack .n.brak{color:#888}
+  .jack select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+  .jack:has(select:disabled){opacity:.45}
+  select{flex:1;background:#fff;color:#000;border:1px solid #7a7a86;padding:2px;border-radius:0;font:10px Tahoma,sans-serif}
+
+  /* ekran */
+  #flip{flex:none;width:244px;margin:0;perspective:675px}   /* kwadratowy ekran, za nim zostaje puste miejsce */
+  #flipIn{position:relative;transition:transform .6s;transform-style:preserve-3d}
+  #flipIn.tyl{transform:rotateY(180deg)}
+  #screen,#fx{background:#1c1f26;border:2px solid;border-color:#6c6e7a #fff #fff #6c6e7a;padding:9px 10.5px;
+    box-shadow:inset 0 0 0 1px #000;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  #fx{position:absolute;inset:0;transform:rotateY(180deg);display:flex;flex-direction:column;gap:9px}
+  #fxTop{display:flex;align-items:center;gap:7.5px}
+  #fx select{flex:1;min-width:0;background:#fff;color:#000;border:1px solid #7a7a86}
+  #efekt{flex-direction:row;gap:5px;font-size:10px;color:#ddd}
+  #efekt .k{width:21px;height:21px;box-shadow:0 0 0 2px #f08a24,0 2px 2px #000}
+  #efekt .k i{top:2px;height:7px;transform-origin:50% 8px}
+  #efekt .w{width:16.5px}
+  #fxKnobs{flex:1;display:flex;justify-content:space-around;align-items:center}
+  .knob{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#aab;cursor:ns-resize;user-select:none;touch-action:none}
+  .knob .k{width:34.5px;height:34.5px;border-radius:50%;position:relative;
+    background:radial-gradient(circle at 40% 35%,#c4e3f7,#4a8fc4 60%,#2c5f8c);box-shadow:0 0 0 2px #f08a24,0 2px 3px #000}
+  .knob .k i{position:absolute;left:50%;top:4px;width:2px;height:10.5px;margin-left:-1.5px;border-radius:2px;background:#fff;transform-origin:50% 13.5px}
+  .knob .t{color:#ddd}
+  .knob .w{color:#f5a04a;font-family:monospace}
+  #fxBtn{visibility:hidden;margin-top:4.5px;padding:2px 9px}
+  #fxBtn.vis{visibility:visible}
+  #fxPodkladBtn{margin-top:4.5px;padding:2px 9px}
+  #srodek{flex:none;width:244px;display:flex;flex-direction:column;gap:5px}
+  #prawa{flex:1;align-self:stretch;display:flex;flex-direction:column;gap:6px}
+  #gonioBox{height:208px;flex:none;position:relative}
+  /* korektor 4-pasmowy na cały miks: pionowe suwaczki */
+  #eq{flex:1;display:flex;justify-content:space-around;align-items:stretch;padding:0 4px}
+  .eqp{width:28px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .eqp .tor{position:relative;flex:1;width:20px;cursor:ns-resize;touch-action:none}
+  .eqp .tor::before{content:"";position:absolute;left:50%;top:4px;bottom:4px;width:3px;margin-left:-1.5px;background:#2a2b30;border:1px solid;border-color:#55576a #fff #fff #55576a}
+  .eqp .tor::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1px;background:#55576a}
+  .eqp .cap{position:absolute;left:50%;width:16px;height:8px;margin-left:-8px;transform:translateY(-50%);border-radius:1px;z-index:1;
+    background:linear-gradient(#f4f4f6,#c4c5cc 45%,#9b9ca6);border:1px solid #444;box-shadow:1px 1px 1px rgba(0,0,0,.5)}
+  .eqp .cap::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;margin-top:-1px;background:#f08a24}
+  .eqp span{font-size:9px;color:#222;white-space:nowrap}
+  #gonio{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;background:#1c1f26;border:2px solid;border-color:#6c6e7a #fff #fff #6c6e7a;box-shadow:inset 0 0 0 1px #000}
+  /* pokrętła FX podkładu – pod ekranem, w jednym rzędzie */
+  #fxPodklad{display:flex;justify-content:space-around;align-items:flex-start;visibility:hidden}
+  #fxPodklad.vis{visibility:visible}
+  #fxPodklad .knob{gap:2px}
+  #fxPodklad .knob .t{color:#222}
+  #fxPodklad .kw{display:flex;align-items:center;gap:4px}
+  #fxPodklad .knob .k{width:36px;height:36px;box-shadow:0 0 0 2.5px #f08a24,0 1px 3px #000}
+  #fxPodklad .knob .k i{top:3px;height:12px;width:3px;margin-left:-1.5px;transform-origin:50% 15px}
+  #fxPodklad .knob .w{color:#b85a00;width:20px;text-align:left;font-size:11px}
+  #meters{display:flex;justify-content:space-around;height:186px}
+  .mt{display:flex;flex-direction:column;align-items:center;gap:3px;width:30px}
+  .mt .bar{flex:1;width:13.5px;background:#0b0c10;border:1px solid #444;position:relative;cursor:pointer}
+  .mt .bar i{position:absolute;left:0;right:0;bottom:0;height:0}
+  .mt .bar.clip{box-shadow:0 -3px 0 #f22}
+  .mt span{font-size:10px;color:#9aa}
+
+  /* kanały */
+  #strips{display:grid;grid-template-columns:repeat(4,69px);column-gap:4.5px}
+  .link{grid-column:1/3;display:flex;flex-direction:column;align-items:center;margin-top:4.5px}
+  .link .klamra{align-self:stretch;margin:0 34.5px;height:7px;border:2px solid #55576a;border-top:0}
+  .link .noga{width:2px;height:6px;background:#55576a}
+  .lbtn{display:flex;align-items:center;gap:4.5px;padding:2px 10.5px;font:10px Tahoma,sans-serif;color:#000;cursor:pointer;
+    background:#d8d8e0;border:1px solid;border-color:#fff #55576a #55576a #fff;border-radius:0;box-shadow:1px 1px 0 #222}
+  .lbtn:active{border-color:#55576a #fff #fff #55576a}
+  .lbtn.on{background:#f3c27a}
+  .lbtn b{width:5px;height:5px;border-radius:50%;background:#777}
+  .lbtn.on b{background:#3c3;box-shadow:0 0 4px #3c3}
+  .strip{width:69px;display:flex;flex-direction:column;align-items:center}
+  .strip.off{opacity:.3;pointer-events:none}
+  .num{width:49.5px;height:21px;background:#d8d8e0;color:#000;border:1px solid;border-color:#fff #55576a #55576a #fff;
+    display:flex;align-items:center;justify-content:center;font:bold 11px Tahoma,sans-serif;margin-bottom:10.5px;box-shadow:1px 1px 0 #222}
+  .fader{position:relative;width:69px;height:172.5px;touch-action:none;cursor:ns-resize}
+  .fader .slot{position:absolute;left:43.5px;top:0;bottom:0;width:4.5px;margin-left:-2px;background:#2a2b30;border:1px solid;border-color:#55576a #fff #fff #55576a}
+  .fader .mk{position:absolute;left:0;width:22.5px;font-size:10px;color:#333;text-align:right;transform:translateY(-50%)}
+  .fader .ln{position:absolute;left:25.5px;width:7.5px;height:1px;background:#666}
+  .fader .ln.r{left:55.5px}
+  .fader .cap{position:absolute;left:43.5px;width:25.5px;height:33px;margin-left:-13px;transform:translateY(-50%);border-radius:1px;
+    background:linear-gradient(#f4f4f6,#c4c5cc 45%,#9b9ca6);border:1px solid #444;box-shadow:1px 2px 2px rgba(0,0,0,.5)}
+  .fader .cap::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:4px;margin-top:-2px;border-radius:1px;background:var(--c)}
+  .db{font-size:10px;color:#333;margin-top:6px}
+
+  /* podłużny pasek transportu */
+  /* środkowy rząd: logo | pasek transportu | wskaźnik zapisu */
+  #rzad{display:flex;align-items:center;margin-top:7.5px}
+  #logo,#zapisBox{flex:1;display:flex;align-items:center}
+  #logo{padding-left:14px;font:italic bold 26px Georgia,'Times New Roman',serif;color:#1a3f8a;letter-spacing:.5px;
+    text-shadow:1px 1px 0 #fff,-1px -1px 0 #8a8a96;user-select:none}
+  #logo b{font:bold 22px Tahoma,sans-serif;color:#f08a24;margin-left:6px;letter-spacing:2px;text-shadow:1px 1px 0 #6a3a00}
+  #zapisBox{justify-content:flex-end;padding-right:14px}
+  #zapisWsk{position:relative;width:130px;height:30px;overflow:hidden;background:#c6ddd8;border:1px solid;border-color:#55576a #fff #fff #55576a;box-shadow:inset 1px 1px 0 #333}
+  #zapisWsk i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#f6b46a,#f08a24)}
+  #zapisWsk span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 15px 'Courier New',monospace;color:#000}
+  #bar{display:flex;align-items:flex-end;gap:16.5px;width:fit-content;margin:0;padding:6px 9px;
+    background:linear-gradient(#d6d7de,#a9aab6);border:2px solid #4a4c5e;box-shadow:inset 1px 1px 0 #fff}
+  #time{font:bold 19.5px "Courier New",monospace;color:#000;text-align:center;min-width:112.5px;padding:4.5px 9px;
+    background:#c6ddd8;border:1px solid;border-color:#55576a #fff #fff #55576a;box-shadow:inset 1px 1px 0 #333}
+  #time.on{color:#c00}
+  .tr{display:flex;gap:0}
+  .key{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .key span{font-size:10px;color:#222;letter-spacing:.4px;display:flex;align-items:center;gap:4px;height:9px}
+  .key i{width:4.5px;height:4.5px;border-radius:50%;background:#888}
+  .key i.g{background:#3c3;box-shadow:0 0 4px #3c3}
+  .key i.r{background:#f63;box-shadow:0 0 4.5px #f63}
+  .key button{width:57px;height:33px;border-radius:0;border:1px solid #5d5f6e;cursor:pointer;color:#333;font-size:11px;
+    background:linear-gradient(#f2f2f5,#c3c4cd);box-shadow:inset 1px 1px 0 #fff;display:flex;align-items:center;justify-content:center}
+  .tr .key+.key button{border-left:0}
+  .key button:active{background:linear-gradient(#b8b9c3,#e0e0e6)}
+  .key button:disabled{opacity:.45;cursor:default}
+  #rec::after{content:"";width:10px;height:10px;border-radius:50%;background:#d33}
+  .ico-stop{width:9px;height:9px;background:#3a3a44;border-radius:1px}
+  .ico-play{width:0;height:0;border-left:10.5px solid #3a3a44;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+  .ico-save{width:10.5px;height:10.5px;border:2px solid #3a3a44;border-radius:2px;position:relative}
+  .ico-save::before{content:"";position:absolute;left:2px;right:2px;top:-2px;height:4px;background:#3a3a44}
+</style>
+</head>
+<body>
+<div id="panel">
+  <div class="brand"><h1>ALICJA</h1><span>Rejestrator 4</span></div>
+
+  <div id="main">
+    <div id="arr"><canvas id="arrC"></canvas></div>
+
+    <div id="rzad">
+    <div id="logo">Edward<b>MIX</b></div>
+    <div id="bar">
+      <div id="time">00:00</div>
+      <div class="tr">
+        <div class="key"><span>STOP</span><button id="stop"><b class="ico-stop"></b></button></div>
+        <div class="key"><span><i id="ledPlay"></i>PLAY</span><button id="play" disabled><b class="ico-play"></b></button></div>
+        <div class="key"><span><i id="ledRec"></i>REC</span><button id="rec" disabled></button></div>
+      </div>
+      <div class="key"><span>ZAPIS</span><button id="zapis" disabled><b class="ico-save"></b></button></div>
+    </div>
+    <div id="zapisBox"><div id="zapisWsk"><i></i><span></span></div></div>
+    </div>
+
+    <div id="mix">
+      <div id="jacks">
+        <div class="jack"><div class="h"><i class="led" id="ledA"></i>INPUT A</div><div class="o"></div><div class="n" id="nA">—</div><select id="selA"></select></div>
+        <div class="jack"><div class="h"><i class="led" id="ledB"></i>INPUT B</div><div class="o"></div><div class="n" id="nB">—</div><select id="selB"></select></div>
+        <div class="jack" id="rowOut"><div class="h"><i class="led" id="ledOut"></i>OUTPUT</div><div class="o"></div><div class="n" id="nOut">domyślne</div><select id="selOut"><option value="">Wyjście: domyślne</option></select></div>
+      </div>
+
+      <div id="strips"></div>
+
+      <div id="srodek">
+      <div id="flip"><div id="flipIn">
+        <div id="screen">
+          <div id="meters"></div>
+        </div>
+        <div id="fx">
+          <div id="fxTop">
+            <select id="fxStyl"></select>
+            <div class="knob" id="efekt"><span>Efekt</span><div class="k"><i></i></div><span class="w"></span></div>
+          </div>
+          <div id="fxKnobs"></div>
+        </div>
+      </div></div>
+      <div id="fxPodklad"></div>
+      </div>
+      <div id="prawa"><div id="gonioBox"><canvas id="gonio"></canvas></div><div id="eq"></div></div>
+    </div>
+    <input type="file" id="podkladFile" accept="audio/*" hidden>
+  </div>
+</div>
+
+<script>
+// ===== Procesor nagrywania (wątek audio) =====
+const workletCode = `
+class Rec extends AudioWorkletProcessor{
+  constructor(){
+    super();
+    this.rec=false; this.pend=null; this.n=0; this.SIZE=4096;
+    this.buf=[0,1,2,3].map(()=>new Float32Array(this.SIZE));
+    this.peak=[0,0,0,0]; this.pn=0;
+    this.port.onmessage=e=>{
+      if(e.data.cmd==='start'){ this.n=0; this.pend=e.data.frame; }
+      else if(e.data==='stop'){ this.flush(); this.rec=false; this.pend=null; this.port.postMessage({done:true}); }
+    };
+  }
+  flush(){
+    if(this.n>0){
+      const out=this.buf.map(b=>b.slice(0,this.n));
+      this.port.postMessage({chunk:out},out.map(a=>a.buffer));
+      this.n=0;
+    }
+  }
+  process(inputs){
+    const inp=inputs[0]||[];
+    const frames=inp[0]?inp[0].length:128;
+    for(let c=0;c<4;c++){
+      const d=inp[c]; if(!d) continue;
+      let p=this.peak[c];
+      for(let i=0;i<d.length;i++){ const v=d[i]<0?-d[i]:d[i]; if(v>p) p=v; }
+      this.peak[c]=p;
+    }
+    let off=0;
+    if(this.pend!==null && currentFrame+frames>this.pend){
+      off=Math.max(0,this.pend-currentFrame); this.pend=null; this.rec=true; this.n=0;
+    }
+    if(this.rec){
+      const len=frames-off;
+      for(let c=0;c<4;c++){
+        const d=inp[c];
+        if(d) this.buf[c].set(off?d.subarray(off):d,this.n); else this.buf[c].fill(0,this.n,this.n+len);
+      }
+      this.n+=len;
+      if(this.n>this.SIZE-128) this.flush();
+    }
+    if(++this.pn>=12){ this.port.postMessage({peak:this.peak}); this.peak=[0,0,0,0]; this.pn=0; }
+    return true;
+  }
+}
+registerProcessor('rec',Rec);
+`;
+function voxWorkletCode(){ return `${Filtr}\n${Linia}\n${VoxDsp}
+class VoxFx extends AudioWorkletProcessor{
+  constructor(o){ super(); this.d=new VoxDsp(sampleRate); this.d.ustaw(o.processorOptions); this.port.onmessage=e=>this.d.ustaw(e.data); }
+  process(we,wy){
+    const i=we[0]||[], o=wy[0];
+    this.d.licz(i[0],i[1]||i[0],o[0],o[1],wy[1][0],o[0].length);
+    return true;
+  }
+}
+registerProcessor('vox-fx',VoxFx);`; }
+
+// ===== Ustawienia =====
+const COLORS=['#a8693f','#e0525a','#e8873a','#e6d23a'];
+// skala suwaka jak w mikserze: równe odstępy między znacznikami
+const MARKS=[-Infinity,-40,-20,-10,-5,0,5,10];
+const MARK_TXT=['-∞','-40','-20','-10','-5','0','+5','+10'];
+const PAD=16; // odstęp skali od góry/dołu suwaka (px)
+
+let ctx, node, merger, gains=[], devs=[null,null];
+// każdy suwak pamięta dwie pozycje: wejście (interfejs wybrany) i głośność (na górze „—”)
+const faderIn=[0,0,0,0].map(()=>5/7), faderOut=[0,0,0,0].map(()=>5/7);
+const isIn=c=>!!devs[c>>1];
+const faderPos=c=>isIn(c)?faderIn[c]:faderOut[c];
+let pb=[], an=[], mixOut=null;      // głośność odtwarzania kanałów, wskaźniki odtwarzania, wyjście miksu
+let tracks=[null,null,null,null], takeStamp='';   // nagrane ślady (suche)
+let recLat=[0,0], recording=false, waitingStop=false, recCh=[], recData=[], recFrames=0, recStart=0, timer=null;
+const sel=[document.getElementById('selA'),document.getElementById('selB')];
+const recBtn=document.getElementById('rec');
+const timeEl=document.getElementById('time');
+const strips=[], dbEls=[], meterFill=[], meterBox=[], shown=[0,0,0,0];
+
+function posToDb(p){
+  if(p<=0) return -Infinity;
+  const x=p*(MARKS.length-1), i=Math.floor(x), f=x-i;
+  if(i>=MARKS.length-1) return MARKS[MARKS.length-1];
+  if(i===0) return -40-(1-f)*40; // od -∞ do -40: łagodne wyciszanie
+  return MARKS[i]+(MARKS[i+1]-MARKS[i])*f;
+}
+const ZERO_POS=5/7;
+
+// ===== Ekran: wskaźniki =====
+const meters=document.getElementById('meters');
+for(let c=0;c<4;c++){
+  const m=document.createElement('div'); m.className='mt';
+  m.innerHTML=`<div class="bar"><i style="background:${COLORS[c]}"></i></div><span>${c+1}</span>`;
+  meters.appendChild(m);
+  const b=m.querySelector('.bar');
+  b.addEventListener('click',()=>b.classList.remove('clip'));
+  meterBox.push(b); meterFill.push(b.querySelector('i'));
+}
+
+// ===== Kanały z suwakami =====
+const stripsEl=document.getElementById('strips');
+for(let c=0;c<4;c++){
+  const s=document.createElement('div'); s.className='strip off';
+  let scale='';
+  MARKS.forEach((m,i)=>{
+    const y=`calc(${PAD}px + (100% - ${2*PAD}px) * ${1-i/(MARKS.length-1)})`;
+    scale+=`<div class="mk" style="top:${y}">${MARK_TXT[i]}</div><div class="ln" style="top:${y}"></div><div class="ln r" style="top:${y}"></div>`;
+  });
+  s.innerHTML=`<div class="num">${c+1}</div>
+    <div class="fader"><div class="slot"></div>${scale}<div class="cap" style="--c:${COLORS[c]}"></div></div>
+    <div class="db"></div>`;
+  stripsEl.appendChild(s);
+  strips.push(s); dbEls.push(s.querySelector('.db'));
+  const fader=s.querySelector('.fader');
+
+  const setFromY=y=>{
+    const r=fader.getBoundingClientRect();
+    setFader(c,1-(y-r.top-PAD)/(r.height-2*PAD));
+  };
+  fader.addEventListener('pointerdown',e=>{ fader.setPointerCapture(e.pointerId); setFromY(e.clientY); });
+  fader.addEventListener('pointermove',e=>{ if(fader.hasPointerCapture(e.pointerId)) setFromY(e.clientY); });
+  fader.addEventListener('dblclick',()=>setFader(c,ZERO_POS));
+  fader.addEventListener('wheel',e=>{ e.preventDefault(); setFader(c,faderPos(c)+(e.deltaY<0?0.005:-0.005)); },{passive:false});
+  showFader(c);
+}
+
+// klamra pod kanałami 1–2 z przyciskiem Podkład
+const link=document.createElement('div'); link.className='link';
+link.innerHTML='<div class="klamra"></div><div class="noga"></div><button id="podklad" class="lbtn"><b></b>Podkład</button><button id="fxPodkladBtn" class="lbtn">FX</button>';
+stripsEl.appendChild(link);
+// klamra pod kanałami 3–4 z przyciskiem Pogłos vox
+const link2=document.createElement('div'); link2.className='link'; link2.style.gridColumn='3/5';
+link2.innerHTML='<div class="klamra"></div><div class="noga"></div><button id="poglos" class="lbtn"><b></b>Pogłos vox</button><button id="fxBtn" class="lbtn">FX</button>';
+stripsEl.appendChild(link2);
+
+// ===== Pogłos vox (kanały 3–4) – tylko do odsłuchu, pliki zostają suche =====
+// Echo i pogłos Alicji wzięte z Wokalu Alicji 1.2 (ten sam przepis i te same gotowe ustawienia).
+// W słuchawkach idzie samo echo i pogłos – suchy głos słychać z interfejsu.
+
+// filtr i linia opóźniająca – jak w Wokalu Alicji
+class Filtr {
+  constructor() { this.b0 = 1; this.b1 = this.b2 = this.a1 = this.a2 = 0; this.x1 = this.x2 = this.y1 = this.y2 = 0; }
+  dolnoprzepustowy(f, Q, sr) { const w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / (2 * Q), a0 = 1 + al;
+    this.b0 = (1 - c) / 2 / a0; this.b1 = (1 - c) / a0; this.b2 = (1 - c) / 2 / a0; this.a1 = -2 * c / a0; this.a2 = (1 - al) / a0; }
+  krok(x) { let y = this.b0 * x + this.b1 * this.x1 + this.b2 * this.x2 - this.a1 * this.y1 - this.a2 * this.y2;
+    if (y > -1e-25 && y < 1e-25) y = 0;
+    this.x2 = this.x1; this.x1 = x; this.y2 = this.y1; this.y1 = y; return y; }
+}
+class Linia {
+  ustaw(n) { this.b = new Float32Array(n); this.poz = 0; }
+  wpisz(x) { this.b[this.poz] = x; if (++this.poz === this.b.length) this.poz = 0; }
+  czytaj(ileWstecz) { const n = this.b.length; let p = this.poz - 1 - ileWstecz; while (p < 0) p += n;
+    const i0 = Math.floor(p), u = p - i0; let i1 = i0 + 1; if (i1 === n) i1 = 0; return this.b[i0] + (this.b[i1] - this.b[i0]) * u; }
+}
+// echo + wysyłka do pogłosu (część 6 i 7 toru Wokalu Alicji)
+class VoxDsp {
+  constructor(sr) {
+    this.sr = sr; this.echoTeraz = -1;
+    this.echoL = new Linia(); this.echoL.ustaw(Math.floor(sr * 1.6)); this.echoP = new Linia(); this.echoP.ustaw(Math.floor(sr * 1.6));
+    this.echoFl = new Filtr(); this.echoFp = new Filtr();
+    this.echoFl.dolnoprzepustowy(5000, 0.707, sr); this.echoFp.dolnoprzepustowy(5000, 0.707, sr);
+  }
+  ustaw(p) {
+    const sr = this.sr;
+    this.echoWl = p.echoWl > 0.5;
+    this.echoProbki = (60 + p.czas / 100 * 840) / 1000 * sr;
+    this.echoSprz = p.powt / 100 * 0.75; this.echoIlosc = p.echo / 100 * 0.6;
+    if (this.echoTeraz < 0) this.echoTeraz = this.echoProbki;
+    this.poglosWl = p.poglosWl > 0.5;
+    this.poglosIlosc = p.poglos / 100 * 1.6;
+  }
+  licz(weL, weP, wyL, wyP, doPoglosu, ile) {
+    for (let i = 0; i < ile; i++) {
+      const x = 0.5 * ((weL ? weL[i] : 0) + (weP ? weP[i] : 0));
+      let eL = 0, eP = 0;
+      if (this.echoWl) {
+        this.echoTeraz += (this.echoProbki - this.echoTeraz) * 0.0002;
+        eL = this.echoL.czytaj(this.echoTeraz); eP = this.echoP.czytaj(this.echoTeraz * 1.25);
+        this.echoL.wpisz(x + this.echoFl.krok(eL) * this.echoSprz); this.echoP.wpisz(x + this.echoFp.krok(eP) * this.echoSprz);
+        eL *= this.echoIlosc; eP *= this.echoIlosc;
+      } else { this.echoL.wpisz(0); this.echoP.wpisz(0); }
+      wyL[i] = eL; wyP[i] = eP;                                    // samo echo (bez suchego)
+      doPoglosu[i] = this.poglosWl ? (x + x + eL + eP) * 0.5 * this.poglosIlosc : 0;
+    }
+  }
+}
+
+// gotowe ustawienia – z Wokalu Alicji (tylko echo i pogłos: 15 echo wł., 16 czas, 17 powtórzenia, 18 ilość echa, 19 pogłos wł., 20 wielkość, 21 ilość pogłosu)
+const STYLE = [
+  { nazwa: 'Domyślne',         v: [1, 30, 40, 40,  1, 30,  1, 45,  0, 30,  1, 80, 40, 40, 55,  0, 35, 30, 25,  1, 33, 25] },
+  { nazwa: 'Hip-hop',          v: [1, 45, 60, 50,  1, 40,  1, 70,  1, 35,  1, 60, 20, 25, 30,  1, 30, 20, 15,  1, 15, 12] },
+  { nazwa: 'Disco / pop',      v: [1, 35, 50, 65,  1, 40,  1, 55,  0, 30,  1, 90, 45, 40, 60,  1, 45, 35, 20,  1, 33, 28] },
+  { nazwa: 'Opera',            v: [1, 15, 30, 35,  1, 20,  1, 25,  0, 30,  0, 80, 40, 40, 55,  0, 35, 30, 25,  1, 75, 40] },
+  { nazwa: 'Ballada',          v: [1, 30, 35, 45,  1, 30,  1, 50,  1, 40,  1, 70, 30, 45, 35,  1, 55, 40, 20,  1, 40, 35] },
+  { nazwa: 'Rock',             v: [1, 40, 65, 45,  1, 35,  1, 75,  1, 60,  1, 85, 40, 30, 55,  1, 25, 20, 15,  1, 25, 20] },
+  { nazwa: 'Schola / kościół', v: [1, 25, 35, 40,  1, 30,  1, 35,  0, 30,  1, 100, 60, 60, 50,  0, 35, 30, 25,  1, 60, 38] },
+];
+let fxStyl = 0, fx = {};
+function wczytajStyl(k) {
+  const v = STYLE[k].v; fxStyl = k;
+  fx = { echoWl: v[15], czas: v[16], powt: v[17], echo: v[18], poglosWl: v[19], wielkosc: v[20], poglos: v[21] };
+}
+wczytajStyl(0);
+
+let efekt=100;   // Efekt jak w Wokalu: ile efektu, gotowe ustawienia go nie ruszają
+let revOn=false, revOut=null, fxIn=null, fxNode=null, splot=null, fxDsp=null;
+const poglosBtn=document.getElementById('poglos'), fxBtn=document.getElementById('fxBtn'), flipIn=document.getElementById('flipIn');
+poglosBtn.addEventListener('click',()=>{
+  revOn=!revOn;
+  poglosBtn.classList.toggle('on',revOn);
+  fxBtn.classList.toggle('vis',revOn);
+  if(!revOn){ flipIn.classList.remove('tyl'); fxBtn.classList.remove('on'); }
+  ustawWyjscieFx();
+});
+// płynnie, jak w Wokalu (tam: krok 0,002 na próbkę ≈ 10 ms)
+function ustawWyjscieFx(){
+  if(revOut) revOut.gain.setTargetAtTime(revOn?efekt/100:0,ctx.currentTime,1/(0.002*ctx.sampleRate));
+}
+{ const el=document.getElementById('efekt');
+  const pokaz=()=>{ el.querySelector('i').style.transform=`rotate(${-135+efekt*2.7}deg)`; el.querySelector('.w').textContent=efekt; };
+  const ustaw=n=>{ efekt=Math.round(Math.max(0,Math.min(100,n))); pokaz(); ustawWyjscieFx(); };
+  let y0=0, v0=0, ciagnie=false;
+  el.addEventListener('pointerdown',e=>{ el.setPointerCapture(e.pointerId); ciagnie=true; y0=e.clientY; v0=efekt; });
+  el.addEventListener('pointermove',e=>{ if(ciagnie) ustaw(v0+(y0-e.clientY)*(e.shiftKey?0.15:0.6)); });
+  el.addEventListener('pointerup',()=>{ ciagnie=false; });
+  el.addEventListener('dblclick',()=>ustaw(100));
+  el.addEventListener('wheel',e=>{ e.preventDefault(); ustaw(efekt-Math.sign(e.deltaY)*2); },{passive:false});
+  pokaz(); }
+fxBtn.addEventListener('click',()=>{
+  const tyl=flipIn.classList.toggle('tyl');
+  fxBtn.classList.toggle('on',tyl);
+});
+
+// panel FX: Ustawienie + trzy gałki
+const fxStylSel=document.getElementById('fxStyl');
+fxStylSel.innerHTML=STYLE.map((s,k)=>`<option value="${k}">Ustawienie: ${s.nazwa}</option>`).join('');
+fxStylSel.addEventListener('change',()=>{ wczytajStyl(+fxStylSel.value); pokazGalki(); wyslijFx(); ustawPoglos(true); });
+const GALKI=[{klucz:'czas',t:'Echo',p:'Czas'},{klucz:'wielkosc',t:'Pogłos',p:'Wielkość'},{klucz:'poglos',t:'Pogłos',p:'Ilość'}];
+const fxKnobs=document.getElementById('fxKnobs');
+GALKI.forEach(g=>{
+  const el=document.createElement('div'); el.className='knob';
+  el.innerHTML=`<span class="t">${g.t}</span><div class="k"><i></i></div><span>${g.p}</span><span class="w"></span>`;
+  fxKnobs.appendChild(el); g.el=el;
+  let y0=0, v0=0, ciagnie=false;
+  el.addEventListener('pointerdown',e=>{ el.setPointerCapture(e.pointerId); ciagnie=true; y0=e.clientY; v0=fx[g.klucz]; });
+  el.addEventListener('pointermove',e=>{ if(!ciagnie) return; ustawGalke(g, v0+(y0-e.clientY)*(e.shiftKey?0.15:0.6)); });
+  el.addEventListener('pointerup',()=>{ ciagnie=false; if(g.klucz==='wielkosc') ustawPoglos(true); });
+  el.addEventListener('dblclick',()=>{ const v=STYLE[fxStyl].v; ustawGalke(g, {czas:v[16],wielkosc:v[20],poglos:v[21]}[g.klucz]); ustawPoglos(true); });
+  el.addEventListener('wheel',e=>{ e.preventDefault(); ustawGalke(g, fx[g.klucz]-Math.sign(e.deltaY)*2); },{passive:false});
+});
+function ustawGalke(g,n){
+  fx[g.klucz]=Math.round(Math.max(0,Math.min(100,n)));
+  pokazGalki(); wyslijFx();
+  if(g.klucz==='wielkosc') ustawPoglos(false);
+}
+function pokazGalki(){
+  fxStylSel.value=fxStyl;
+  GALKI.forEach(g=>{
+    const v=fx[g.klucz];
+    g.el.querySelector('i').style.transform=`rotate(${-135+v*2.7}deg)`;
+    g.el.querySelector('.w').textContent=v;
+  });
+}
+pokazGalki();
+
+function wyslijFx(){
+  if(fxNode && fxNode.port) fxNode.port.postMessage(fx);
+  else if(fxDsp) fxDsp.ustaw(fx);
+}
+
+// pogłos Alicji: wyliczony kościół (ten sam przepis co w Wokalu i w organach)
+let wielkoscZrobiona=-1, czasPoglosu=0;
+function ustawPoglos(teraz){
+  if(!splot) return;
+  if(Math.abs(fx.wielkosc-wielkoscZrobiona)<=0.5) return;
+  if(!teraz){ clearTimeout(czasPoglosu); czasPoglosu=setTimeout(()=>ustawPoglos(true),120); return; }
+  const p=fx.wielkosc/100, sek=1.2+p*5.3, sr=ctx.sampleRate, dl=Math.floor(sr*sek), imp=ctx.createBuffer(2,dl,sr);
+  for(let k=0;k<2;k++){ const d=imp.getChannelData(k); let c=0;
+    for(let i=0;i<dl;i++){ const t=i/sr, g=Math.pow(1-i/dl,2.2)*Math.exp(-t*1.1);
+      c+=((Math.random()*2-1)-c)*Math.max(0.04,0.55*Math.exp(-t*0.9)); d[i]=t<0.018?0:c*g; } }
+  splot.buffer=imp; wielkoscZrobiona=fx.wielkosc;
+}
+
+// tor: kanał 3 (lewy) + kanał 4 (prawy) → echo → pogłos → słuchawki
+function initReverb(workletOk){
+  fxIn=ctx.createChannelMerger(2);
+  gains[2].connect(fxIn,0,0); gains[3].connect(fxIn,0,1);
+  pb[2].connect(fxIn,0,0); pb[3].connect(fxIn,0,1);      // nagrane 3–4 (po suwakach) też przez echo i pogłos
+  splot=ctx.createConvolver();
+  revOut=ctx.createGain(); revOut.gain.value=revOn?efekt/100:0;
+  if(workletOk){
+    fxNode=new AudioWorkletNode(ctx,'vox-fx',{numberOfInputs:1,numberOfOutputs:2,outputChannelCount:[2,1],processorOptions:fx});
+  }else{
+    // zapasowo (plik z dysku): to samo liczenie w ScriptProcessorze
+    fxDsp=new VoxDsp(ctx.sampleRate); fxDsp.ustaw(fx);
+    const sp=ctx.createScriptProcessor(1024,2,3);
+    sp.channelCount=2; sp.channelCountMode='explicit'; sp.channelInterpretation='discrete';
+    const out=ctx.createChannelSplitter(3), echo=ctx.createChannelMerger(2);
+    sp.connect(out); out.connect(echo,0,0); out.connect(echo,1,1);
+    sp.onaudioprocess=ev=>{
+      const i=ev.inputBuffer, o=ev.outputBuffer;
+      fxDsp.licz(i.getChannelData(0),i.getChannelData(1),o.getChannelData(0),o.getChannelData(1),o.getChannelData(2),i.length);
+    };
+    fxNode={connect(){}, sp, echo, send:out};
+  }
+  fxIn.connect(fxNode.sp||fxNode);
+  if(fxNode.sp){ fxNode.echo.connect(revOut); fxNode.send.connect(splot,2); }
+  else{ fxNode.connect(revOut,0); fxNode.connect(splot,1); }
+  splot.connect(revOut);
+  revOut.connect(mixOut);
+  ustawPoglos(true);
+}
+
+// ===== Podkład =====
+let podkladBuf=null, podkladSrc=null;
+const podkladBtn=document.getElementById('podklad'), podkladFile=document.getElementById('podkladFile');
+podkladBtn.addEventListener('click',()=>{ if(!recording) podkladFile.click(); });
+podkladBtn.addEventListener('contextmenu',e=>{ e.preventDefault(); if(recording) return;
+  podkladBuf=null; podkladBtn.classList.remove('on'); podkladBtn.title=''; updateState();
+  dbTx('inne','readwrite',s=>s.delete('podklad')).catch(()=>{}); });
+podkladFile.addEventListener('change',async()=>{
+  const f=podkladFile.files[0]; podkladFile.value='';
+  if(!f) return;
+  try{
+    const dec=new OfflineAudioContext(2,1,ctx?ctx.sampleRate:48000);
+    podkladBuf=await dec.decodeAudioData(await f.arrayBuffer());
+    dbTx('inne','readwrite',s=>s.put({name:f.name,blob:f},'podklad')).catch(()=>{});
+    podkladBtn.classList.add('on'); podkladBtn.title=f.name; updateState();
+  }catch(e){ alert('Nie udało się wczytać pliku.'); }
+});
+
+function setFader(c,p){
+  p=Math.max(0,Math.min(1,p));
+  if(Math.abs(p-ZERO_POS)<0.012) p=ZERO_POS; // lekki „zaczep” na 0 dB
+  if(isIn(c)) faderIn[c]=p; else faderOut[c]=p;
+  showFader(c);
+  applyGain(c);
+}
+function showFader(c){
+  const p=faderPos(c);
+  strips[c].querySelector('.cap').style.top=`calc(${PAD}px + (100% - ${2*PAD}px) * ${1-p})`;
+  const db=posToDb(p);
+  dbEls[c].textContent=db===-Infinity?'-∞ dB':(db>0?'+':'')+db.toFixed(1)+' dB';
+}
+const posToGain=p=>{ const db=posToDb(p); return db===-Infinity?0:Math.pow(10,db/20); };
+function applyGain(c){
+  if(!ctx) return;
+  if(gains[c]) gains[c].gain.setTargetAtTime(posToGain(faderIn[c]),ctx.currentTime,0.01);
+  if(pb[c]) pb[c].gain.setTargetAtTime(posToGain(faderOut[c]),ctx.currentTime,0.01);
+}
+
+// ===== Start =====
+// Mikser widać od razu. Dostęp do wejść przeglądarka daje dopiero po kliknięciu
+// w wybór interfejsu (albo od razu, jeśli zgoda była już dana wcześniej).
+let initPromise=null;
+function ensureInit(){ if(!initPromise) initPromise=init().catch(e=>{ initPromise=null; throw e; }); return initPromise; }
+let gotowe=false;
+const selOut=document.getElementById('selOut');
+if(!('setSinkId' in AudioContext.prototype)) document.getElementById('rowOut').hidden=true;
+// wybór wyjścia: na to urządzenie idzie wszystko, co gra program
+let wyjscie='';
+selOut.addEventListener('change',async()=>{
+  try{ await ctx.setSinkId(selOut.value); wyjscie=selOut.value; }
+  catch(e){ alert('Nie udało się przełączyć wyjścia. ('+(e.message||e)+')'); selOut.value=wyjscie; }
+  pokazGniazda();
+});
+async function fillOutputs(){
+  const outs=(await navigator.mediaDevices.enumerateDevices())
+    .filter(d=>d.kind==='audiooutput' && d.deviceId && d.deviceId!=='default' && d.deviceId!=='communications');
+  selOut.innerHTML='<option value="">Wyjście: domyślne</option>'+outs.map(d=>`<option value="${d.deviceId}">${d.label||'Wyjście'}</option>`).join('');
+  if(outs.some(d=>d.deviceId===wyjscie)) selOut.value=wyjscie;
+  else if(wyjscie){ wyjscie=''; selOut.value=''; try{ await ctx.setSinkId(''); }catch(e){} }   // urządzenie odłączone
+  pokazGniazda();
+}
+[...sel,selOut].forEach(s=>s.addEventListener('mousedown',async e=>{
+  if(gotowe && !micErr){ if(ctx.state!=='running') ctx.resume(); return; }
+  e.preventDefault();                           // lista otworzy się dopiero, gdy będzie wypełniona
+  try{ await ensureInit(); }catch(err){ return; }
+  if(ctx.state!=='running') ctx.resume();
+  if(micErr){                                   // poprzednio się nie udało – próbuję jeszcze raz
+    if(await zgodaNaWejscia()) await fillLists(); else { alert(powodBledu(micErr)); return; }
+  }
+  gotowe=true;
+  s.focus(); try{ s.showPicker(); }catch(err){}
+}));
+let micErr=null;
+// dlaczego przeglądarka nie dała wejścia audio
+function powodBledu(e){
+  const n=e&&e.name;
+  if(n==='NotAllowedError'||n==='SecurityError')
+    return 'Brak zgody na wejścia audio.\n\nChrome: kliknij ikonę obok adresu strony → Mikrofon → Zezwalaj, potem odśwież stronę.\nWindows: Ustawienia → Prywatność i zabezpieczenia → Mikrofon → dostęp włączony (także dla aplikacji klasycznych).';
+  if(n==='NotFoundError'||n==='OverconstrainedError')
+    return 'Nie znaleziono żadnego wejścia audio. Podłącz interfejs i spróbuj jeszcze raz.';
+  if(n==='NotReadableError'||n==='AbortError')
+    return 'Wejście audio jest zajęte albo nie odpowiada – np. trzyma je inny program (FL Studio na ASIO) albo sterownik interfejsu.';
+  return 'Brak dostępu do wejść audio. ('+(n||'')+' '+((e&&e.message)||'')+')';
+}
+// „Klucz”: jedno wejście zostaje otwarte przez cały czas. Dopóki jest otwarte,
+// Chrome pokazuje nazwy i numery wszystkich wejść – także gdy plik jest otwarty z dysku.
+let klucz=null;
+async function zgodaNaWejscia(){
+  if(klucz && klucz.getAudioTracks().some(t=>t.readyState==='live')){ micErr=null; return true; }
+  try{
+    klucz=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    micErr=null; return true;
+  }catch(e){ micErr=e; return false; }
+}
+sel.forEach(s=>s.innerHTML='<option value="">—</option>');
+if(navigator.permissions) navigator.permissions.query({name:'microphone'})
+  .then(r=>{ if(r.state==='granted') ensureInit().catch(()=>{}); }).catch(()=>{});
+requestAnimationFrame(drawMeters);
+
+async function init(){
+  // bez zgody na wejścia program i tak rusza (podkład gra), a powód pokazuje się przy wyborze interfejsu
+  await zgodaNaWejscia();
+
+  ctx=new AudioContext({latencyHint:'interactive'});
+  let workletOk=false;
+  try{
+    const kod=workletCode+'\n'+voxWorkletCode()+'\n'+aWorkletCode();
+    const url=URL.createObjectURL(new Blob([kod],{type:'application/javascript'}));
+    try{ await ctx.audioWorklet.addModule(url); }
+    catch(e){ await ctx.audioWorklet.addModule('data:application/javascript;charset=utf-8,'+encodeURIComponent(kod)); }
+    finally{ URL.revokeObjectURL(url); }
+    workletOk=true;
+    node=new AudioWorkletNode(ctx,'rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],
+      channelCount:4,channelCountMode:'explicit',channelInterpretation:'discrete'});
+    node.port.onmessage=onMsg;
+    send=cmd=>node.port.postMessage(cmd);
+  }catch(e){
+    // plik otwarty z dysku (file://) – przeglądarka blokuje worklet, więc zapasowy sposób
+    node=makeFallback();
+  }
+  merger=ctx.createChannelMerger(4);
+  merger.connect(node);
+  const mute=ctx.createGain(); mute.gain.value=0;
+  node.connect(mute).connect(ctx.destination);
+  for(let c=0;c<4;c++){ const g=ctx.createGain(); g.connect(merger,0,c); gains.push(g); }
+  // miks: 1 = lewy, 2 = prawy (podkład stereo / para stereo), 3 i 4 = środek (wokal)
+  const mixM=ctx.createChannelMerger(2);
+  aIn=ctx.createChannelMerger(2);   // para A → FX podkładu
+  mixOut=ctx.createGain(); mixM.connect(mixOut).connect(ctx.destination);
+  for(let c=0;c<4;c++){
+    const g=ctx.createGain(), a=ctx.createAnalyser(); a.fftSize=1024;
+    if(c<2) g.connect(aIn,0,c); else { g.connect(mixM,0,0); g.connect(mixM,0,1); }
+    g.connect(a); pb.push(g); an.push(a);
+  }
+  for(let c=0;c<4;c++) applyGain(c);
+  initReverb(workletOk);
+  initPodkladFx(workletOk);
+
+  await fillLists();
+  navigator.mediaDevices.addEventListener('devicechange',fillLists);
+  sel.forEach((s,i)=>s.addEventListener('change',()=>openDevice(i,s.value)));
+
+}
+
+// ===== Zapasowy nagrywacz (gdy plik otwarty z dysku) =====
+let send=()=>{};
+function makeFallback(){
+  const sp=ctx.createScriptProcessor(2048,4,1);
+  sp.channelCount=4; sp.channelCountMode='explicit'; sp.channelInterpretation='discrete';
+  let rec=false, pend=null, peak=[0,0,0,0];
+  sp.onaudioprocess=ev=>{
+    const ib=ev.inputBuffer, ch=[0,1,2,3].map(c=>ib.getChannelData(c));
+    for(let c=0;c<4;c++){
+      const d=ch[c]; let p=peak[c];
+      for(let i=0;i<d.length;i++){ const v=d[i]<0?-d[i]:d[i]; if(v>p) p=v; }
+      peak[c]=p;
+    }
+    onMsg({data:{peak}}); peak=[0,0,0,0];
+    let off=0;
+    const f0=Math.round(ev.playbackTime*ctx.sampleRate), len=ch[0].length;
+    if(pend!==null && f0+len>pend){ off=Math.max(0,pend-f0); pend=null; rec=true; }
+    if(rec) onMsg({data:{chunk:ch.map(d=>d.slice(off))}});
+  };
+  send=cmd=>{
+    if(cmd.cmd==='start') pend=cmd.frame;
+    else if(cmd==='stop'){ rec=false; pend=null; onMsg({data:{done:true}}); }
+  };
+  return sp;
+}
+
+// ===== Lista interfejsów =====
+async function fillLists(){
+  const lista=async()=>(await navigator.mediaDevices.enumerateDevices())
+    .filter(d=>d.kind==='audioinput' && d.deviceId!=='default' && d.deviceId!=='communications');
+  let all=(await lista()).filter(d=>d.deviceId);   // wejście bez numeru nie da się otworzyć
+  if(!all.length && klucz){
+    // przeglądarka mimo zgody ukrywa listę – zostaje przynajmniej wejście, które sama otworzyła
+    const t=klucz.getAudioTracks()[0], id=t&&t.getSettings().deviceId;
+    if(id) all=[{deviceId:id,label:t.label}];
+  }
+  const count={};
+  const items=all.map(d=>{
+    const name=d.label||'Wejście';
+    count[name]=(count[name]||0)+1;
+    return {id:d.deviceId,name,nr:count[name]};
+  });
+  items.forEach(it=>{ if(count[it.name]>1) it.name+=' ('+it.nr+')'; });
+
+  sel.forEach((s,i)=>{
+    const cur=devs[i]?devs[i].id:'';
+    s.innerHTML='<option value="">—</option>'+items.map(it=>`<option value="${it.id}">${it.name}</option>`).join('');
+    s.value=items.some(it=>it.id===cur)?cur:'';
+    if(cur && !s.value) closeDevice(i);
+  });
+  syncOptions();
+  if(!document.getElementById('rowOut').hidden) await fillOutputs();
+}
+
+function syncOptions(){
+  sel.forEach((s,i)=>{
+    const other=sel[1-i].value;
+    [...s.options].forEach(o=>o.disabled=(o.value!=='' && o.value===other));
+  });
+}
+
+// ===== Otwieranie interfejsu =====
+async function openDevice(i,id){
+  if(ctx.state!=='running') ctx.resume();
+  closeDevice(i);
+  syncOptions();
+  if(!id){ updateState(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId:{exact:id}, channelCount:{ideal:2},
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false
+    }});
+    const src=ctx.createMediaStreamSource(stream);
+    const split=ctx.createChannelSplitter(2);
+    src.connect(split);
+    split.connect(gains[i*2],0);
+    split.connect(gains[i*2+1],1);
+    const st=stream.getAudioTracks()[0].getSettings();
+    devs[i]={id,stream,src,split,lat:st.latency||0};
+  }catch(e){
+    alert('Nie udało się otworzyć interfejsu.\n\n'+powodBledu(e));
+    sel[i].value=''; syncOptions();
+  }
+  updateState();
+}
+
+function closeDevice(i){
+  const d=devs[i]; if(!d) return;
+  if(recording) stopRec();
+  try{ d.split.disconnect(); d.src.disconnect(); }catch(e){}
+  d.stream.getTracks().forEach(t=>t.stop());
+  devs[i]=null;
+  updateState();
+}
+
+// krótka nazwa pod gniazdem: „Mikrofon (USB Audio CODEC) (08bb:2902)” → „USB Audio CODEC”
+function skroc(n){
+  let nr=''; const m=n.match(/\s\((\d+)\)$/); if(m){ nr=' '+m[1]; n=n.slice(0,m.index); }
+  n=n.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'');
+  const w=n.match(/^[^(]+\((.+)\)$/); if(w) n=w[1];
+  return n.trim()+nr;
+}
+function pokazGniazda(){
+  [[sel[0],'nA','ledA',!!devs[0]],[sel[1],'nB','ledB',!!devs[1]],[selOut,'nOut','ledOut',!!ctx]].forEach(([s,n,l,on])=>{
+    const el=document.getElementById(n), o=s.selectedOptions[0];
+    const jest=s.value!=='' && o;
+    el.textContent=jest?skroc(o.textContent):(s===selOut?'domyślne':'—');
+    el.title=jest?o.textContent:'';
+    el.classList.toggle('brak',!jest && s!==selOut);
+    document.getElementById(l).classList.toggle('g',on);
+  });
+}
+function updateState(){
+  pokazGniazda();
+  for(let c=0;c<4;c++){
+    const jest=isIn(c) || !!tracks[c] || (c<2 && !!podkladBuf);
+    strips[c].classList.toggle('off',!jest);
+    showFader(c);
+  }
+  updateKeys();
+}
+
+// ===== Wiadomości z wątku audio =====
+function onMsg(e){
+  const d=e.data;
+  if(d.peak){
+    for(let c=0;c<4;c++){
+      const p=d.peak[c];
+      if(p>=0.999) meterBox[c].classList.add('clip');
+      const db=p>0?20*Math.log10(p):-100;
+      const h=Math.max(0,Math.min(100,(db+60)/60*100));
+      shown[c]=Math.max(h,shown[c]*0.85);
+    }
+  } else if(d.chunk){
+    if(!recording && !waitingStop) return;
+    recCh.forEach((c,k)=>{ const b=to24(d.chunk[c]); recData[k].push(b); pend[k].push(b); });
+    recFrames+=d.chunk[0].length;
+    pendBytes+=d.chunk[0].length*3;
+    if(pendBytes>=200000) flushPend();          // mniej więcej co sekundę nagranie ląduje na dysku
+  } else if(d.done){
+    waitingStop=false;
+    finishTake();
+  }
+}
+const anBuf=new Float32Array(1024);
+function drawMeters(){
+  for(let c=0;c<4;c++){
+    let h=0;
+    if(isIn(c)) h=shown[c];
+    else if(an[c]){                      // na górze „—”: wskaźnik pokazuje odtwarzanie
+      an[c].getFloatTimeDomainData(anBuf); let p=0;
+      for(let i=0;i<anBuf.length;i++){ const v=Math.abs(anBuf[i]); if(v>p) p=v; }
+      if(p>=0.999) meterBox[c].classList.add('clip');
+      const db=p>0?20*Math.log10(p):-100;
+      shown[c]=Math.max(Math.max(0,Math.min(100,(db+60)/60*100)),shown[c]*0.85); h=shown[c];
+    }
+    meterFill[c].style.height=h+'%';
+  }
+  requestAnimationFrame(drawMeters);
+}
+
+// ===== Przyciski STOP / PLAY / REC / ZAPIS =====
+const playBtn=document.getElementById('play'), stopBtn=document.getElementById('stop'), zapisBtn=document.getElementById('zapis');
+const ledPlay=document.getElementById('ledPlay'), ledRec=document.getElementById('ledRec');
+let playing=false, playSrcs=[], saving=false;
+const maTresc=()=>!!podkladBuf || tracks.some(Boolean);
+
+recBtn.addEventListener('click',()=>{ if(!recording){ stopPlay(); startRec(); } });
+stopBtn.addEventListener('click',()=>{ stopRec(); stopPlay(); });
+playBtn.addEventListener('click',()=>{ if(!recording && !playing) startPlay(); });
+zapisBtn.addEventListener('click',()=>{ if(!recording && !saving) zapiszMiks(); });
+
+function updateKeys(){
+  recBtn.disabled=!devs[0] && !devs[1];
+  playBtn.disabled=!maTresc();
+  zapisBtn.disabled=!maTresc() || recording || saving;
+  ledRec.className=recording?'r':'';
+  ledPlay.className=playing?'g':'';
+}
+
+function runTimer(red){
+  clearInterval(timer);
+  timeEl.classList.toggle('on',red);
+  const t0=performance.now();
+  timeEl.textContent='00:00';
+  timer=setInterval(()=>{
+    const s=Math.floor((performance.now()-t0)/1000);
+    timeEl.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },250);
+}
+function stopTimer(){ clearInterval(timer); timeEl.classList.remove('on'); }
+
+// ślad nagrany (24 bity w kawałkach) → AudioBuffer do odtwarzania
+function trackBuffer(c){
+  const t=tracks[c]; if(t.buf) return t.buf;
+  const len=Math.max(1,t.parts.reduce((a,b)=>a+b.length,0)/3);
+  const buf=ctx.createBuffer(1,len,t.sr), out=buf.getChannelData(0);
+  let i=0;
+  for(const b of t.parts) for(let j=0;j<b.length;j+=3){
+    let v=b[j]|(b[j+1]<<8)|(b[j+2]<<16);
+    if(v&0x800000) v-=0x1000000;
+    out[i++]=v/8388608;
+  }
+  t.buf=buf; return buf;
+}
+// podkład i nagrane ślady startują razem, każdy przez swój suwak głośności
+function startSources(T,pomin){
+  const srcs=[];
+  const zrob=b=>{ const s=ctx.createBufferSource(); s.buffer=b; srcs.push(s); return s; };
+  if(podkladBuf){
+    const s=zrob(podkladBuf);
+    if(podkladBuf.numberOfChannels<2){ s.connect(pb[0]); s.connect(pb[1]); }
+    else{ const sp=ctx.createChannelSplitter(2); s.connect(sp); sp.connect(pb[0],0); sp.connect(pb[1],1); }
+  }
+  for(let c=0;c<4;c++) if(tracks[c] && !pomin.includes(c)) zrob(trackBuffer(c)).connect(pb[c]);
+  srcs.forEach(s=>s.start(T));
+  return srcs;
+}
+function stopSources(){
+  playSrcs.forEach(s=>{ s.onended=null; try{ s.stop(); }catch(e){} s.disconnect(); });
+  playSrcs=[];
+}
+
+// ===== Nagrywanie: nagrywają tylko kanały wybranych interfejsów, pozostałe ślady grają =====
+function startRec(){
+  if(ctx.state!=='running') ctx.resume();
+  recCh=[0,1,2,3].filter(c=>isIn(c));
+  if(!recCh.length) return;
+  recData=recCh.map(()=>[]);
+  recFrames=0;
+  recording=true;
+  const sr=ctx.sampleRate;
+  let T=ctx.currentTime+0.1, frame=Math.round(T*sr);
+  recLat=devs.map(d=>d?d.lat:0);
+  sesja=Date.now(); pend=recCh.map(()=>[]); pendBytes=0; pendNr=0;
+  meta.nagrywane={sesja,ch:recCh.slice(),sr,lat:recLat.slice()}; zapiszMeta();
+  playSrcs=startSources(T,recCh);
+  // to co słyszysz wychodzi z opóźnieniem wyjścia – nagranie startuje tyle później
+  if(playSrcs.length) frame+=Math.round(((ctx.outputLatency||0)+(ctx.baseLatency||0))*sr)+(graA()?latA:0);   // + opóźnienie FX podkładu
+  send({cmd:'start',frame});
+  sel.forEach(s=>s.disabled=true); selOut.disabled=true;
+  runTimer(true);
+  updateKeys();
+}
+
+function stopRec(){
+  if(!recording) return;
+  recording=false;
+  waitingStop=true;
+  stopSources();
+  send('stop');
+  stopTimer();
+  sel.forEach(s=>s.disabled=false); selOut.disabled=false;
+  updateKeys();
+}
+
+// po zatrzymaniu: nowe ślady zastępują tylko nagrywane kanały
+function finishTake(){
+  flushPend();
+  if(!recFrames){ meta.nagrywane=null; zapiszMeta(); updateKeys(); return; }
+  const sr=ctx.sampleRate;
+  recCh.forEach((c,k)=>{
+    // odcinamy z początku opóźnienie wejścia danego interfejsu
+    let skip=Math.min(recFrames,Math.round(recLat[c>>1]*sr))*3;
+    const stary=meta.tracks[c];
+    meta.tracks[c]={sesja,sr,skip};
+    if(stary) usunKawalki(stary.sesja,c);
+    const parts=[];
+    for(const ch of recData[k]){
+      if(skip>=ch.length){ skip-=ch.length; continue; }
+      parts.push(skip?ch.subarray(skip):ch); skip=0;
+    }
+    tracks[c]={parts,sr,buf:null};
+  });
+  const t=new Date(), p=n=>String(n).padStart(2,'0');
+  takeStamp=`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}_${p(t.getHours())}-${p(t.getMinutes())}-${p(t.getSeconds())}`;
+  recData=[];
+  meta.nagrywane=null; zapiszMeta();
+  if(dbBlad && !dbBladPokazany){ dbBladPokazany=true; alert('Nie udało się zapisać nagrania na dysk – zostaje tylko w pamięci karty.'); }
+  updateState();
+}
+
+// ===== Odsłuch =====
+function startPlay(){
+  // podkład wczytany, a interfejs jeszcze nie wybrany – najpierw uruchom dźwięk
+  if(!ctx){ ensureInit().then(()=>{ if(!recording && !playing) startPlay(); }).catch(()=>{}); return; }
+  if(ctx.state!=='running') ctx.resume();
+  playSrcs=startSources(ctx.currentTime+0.05,[]);
+  if(!playSrcs.length) return;
+  const longest=playSrcs.reduce((a,s)=>s.buffer.duration>a.buffer.duration?s:a);
+  longest.onended=()=>{ if(playing) stopPlay(); };
+  playing=true;
+  runTimer(false);
+  updateKeys();
+}
+
+function stopPlay(){
+  if(!playing) return;
+  playing=false;
+  stopSources();
+  stopTimer();
+  updateKeys();
+}
+
+function to24(f){
+  const b=new Uint8Array(f.length*3);
+  for(let i=0,j=0;i<f.length;i++){
+    let v=f[i]; if(v>1) v=1; else if(v<-1) v=-1;
+    const s=v<0?Math.round(v*8388608):Math.round(v*8388607);
+    b[j++]=s&255; b[j++]=(s>>8)&255; b[j++]=(s>>16)&255;
+  }
+  return b;
+}
+
+function wavHeader(frames,rate,ch){
+  const dataLen=frames*3*ch;
+  const h=new DataView(new ArrayBuffer(44));
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) h.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); h.setUint32(4,36+dataLen,true); w(8,'WAVE');
+  w(12,'fmt '); h.setUint32(16,16,true); h.setUint16(20,1,true); h.setUint16(22,ch,true);
+  h.setUint32(24,rate,true); h.setUint32(28,rate*3*ch,true); h.setUint16(32,3*ch,true); h.setUint16(34,24,true);
+  w(36,'data'); h.setUint32(40,dataLen,true);
+  return h.buffer;
+}
+
+// ===== ZAPIS: cały miks tak, jak jest ustawiony na panelu → jeden plik WAV stereo 24 bity =====
+async function zapiszMiks(){
+  if(!ctx){ try{ await ensureInit(); }catch(e){ return; } }
+  saving=true; updateKeys(); postepZapisu(0);
+  try{
+    const sr=ctx.sampleRate;
+    const g=c=>posToGain(faderOut[c]);
+    // długość: najdłuższa rzecz + ogon pogłosu i echa (jak w Wokalu)
+    let dl=0;
+    if(podkladBuf) dl=Math.max(dl,Math.ceil(podkladBuf.duration*sr));
+    for(let c=0;c<4;c++) if(tracks[c]) dl=Math.max(dl,trackBuffer(c).length);
+    const zFx=revOn && efekt>0 && (tracks[2]||tracks[3]);
+    const ogon=zFx?Math.ceil((0.3+(splot.buffer?splot.buffer.duration:0)+(fx.echoWl>0.5?4:0))*sr):0;
+    const ogonA=(fxP.poglos>0 && splotA && splotA.buffer)?Math.ceil((0.3+splotA.buffer.duration)*sr):0;
+    const n=dl+Math.max(ogon,ogonA);
+    const off=new OfflineAudioContext(2,n,sr);
+    const mix=off.createChannelMerger(2); mix.connect(off.destination);
+    const dodaj=(buf,c)=>{ const s=off.createBufferSource(); s.buffer=buf; const k=off.createGain(); k.gain.value=g(c);
+      s.connect(k); if(c<2) k.connect(mix,0,c); else { k.connect(mix,0,0); k.connect(mix,0,1); } s.start(0); };
+    // para A (podkład + ślady 1–2) przez FX podkładu: Brud → Szerokość, do tego delikatny pogłos
+    const aBuf=await miksA(sr,n);
+    postepZapisu(0.85);
+    if(aBuf){ const s=off.createBufferSource(); s.buffer=aBuf; s.connect(off.destination); s.start(0);
+      if(fxP.poglos>0 && splotA && splotA.buffer){ const cv=off.createConvolver(); cv.buffer=splotA.buffer; const k=off.createGain(); k.gain.value=poglosAGain(); s.connect(cv); cv.connect(k); k.connect(off.destination); } }
+    for(let c=2;c<4;c++) if(tracks[c]) dodaj(trackBuffer(c),c);
+    if(zFx){
+      // echo i wysyłka do pogłosu liczone tym samym przepisem co na żywo
+      const wL=new Float32Array(n), wP=new Float32Array(n);
+      if(tracks[2]){ const d=trackBuffer(2).getChannelData(0), k=g(2); for(let i=0;i<d.length;i++) wL[i]=d[i]*k; }
+      if(tracks[3]){ const d=trackBuffer(3).getChannelData(0), k=g(3); for(let i=0;i<d.length;i++) wP[i]=d[i]*k; }
+      const eL=new Float32Array(n), eP=new Float32Array(n), dp=new Float32Array(n);
+      const dsp=new VoxDsp(sr); dsp.ustaw(fx); dsp.licz(wL,wP,eL,eP,dp,n);
+      const eb=off.createBuffer(2,n,sr); eb.copyToChannel(eL,0); eb.copyToChannel(eP,1);
+      const sb=off.createBuffer(1,n,sr); sb.copyToChannel(dp,0);
+      const mokro=off.createGain(); mokro.gain.value=efekt/100; mokro.connect(off.destination);
+      const es=off.createBufferSource(); es.buffer=eb; es.connect(mokro); es.start(0);
+      const conv=off.createConvolver(); conv.buffer=splot.buffer; conv.connect(mokro);
+      const ss=off.createBufferSource(); ss.buffer=sb; ss.connect(conv); ss.start(0);
+    }
+    const r=await korektorZapis(await off.startRendering());
+    postepZapisu(0.95);
+    // przeplot L/P → 24 bity
+    const L=r.getChannelData(0), P=r.getChannelData(1), parts=[], KAW=65536;
+    for(let i=0;i<n;i+=KAW){
+      const m=Math.min(KAW,n-i), x=new Float32Array(m*2);
+      for(let j=0;j<m;j++){ x[2*j]=L[i+j]; x[2*j+1]=P[i+j]; }
+      parts.push(to24(x));
+    }
+    const blob=new Blob([wavHeader(n,sr,2),...parts],{type:'audio/wav'});
+    const t=new Date(), p=v=>String(v).padStart(2,'0');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`rejestrator_${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}_${p(t.getHours())}-${p(t.getMinutes())}-${p(t.getSeconds())}_miks.wav`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }catch(e){ alert('Nie udało się zapisać miksu. ('+(e.message||e)+')'); }
+  saving=false; updateKeys(); postepZapisu(null);
+}
+
+// ===== Zapis na dysk (pamięć przeglądarki, IndexedDB) =====
+// Nagranie odkłada się na dysk na bieżąco, więc przetrwa odświeżenie karty i awarię przeglądarki.
+let db=null, meta={tracks:[null,null,null,null],nagrywane:null}, sesja=0, pend=[], pendBytes=0, pendNr=0, dbBlad=false, dbBladPokazany=false;
+function dbOpen(){
+  return new Promise(res=>{
+    try{
+      const r=indexedDB.open('rejestrator-alicji',1);
+      r.onupgradeneeded=()=>{ r.result.createObjectStore('kawalki'); r.result.createObjectStore('inne'); };
+      r.onsuccess=()=>res(r.result); r.onerror=()=>res(null);
+    }catch(e){ res(null); }
+  });
+}
+function dbTx(store,mode,fn){
+  return new Promise((res,rej)=>{
+    if(!db) return res(null);
+    let rq;
+    try{ const tx=db.transaction(store,mode); rq=fn(tx.objectStore(store));
+      tx.oncomplete=()=>res(rq?rq.result:null); tx.onerror=tx.onabort=()=>rej(tx.error); }
+    catch(e){ rej(e); }
+  });
+}
+function zapiszMeta(){ return dbTx('inne','readwrite',s=>s.put(meta,'meta')).catch(()=>{ dbBlad=true; }); }
+const zakres=(ses,c)=>IDBKeyRange.bound([ses,c,0],[ses,c,Infinity]);
+function usunKawalki(ses,c){ return dbTx('kawalki','readwrite',s=>s.delete(zakres(ses,c))).catch(()=>{}); }
+function flushPend(){
+  if(!pendBytes) return;
+  const nr=pendNr++, ses=sesja;
+  const dane=recCh.map((c,k)=>{
+    const n=pend[k].reduce((a,b)=>a+b.length,0), u=new Uint8Array(n); let o=0;
+    for(const b of pend[k]){ u.set(b,o); o+=b.length; }
+    pend[k]=[]; return [c,u];
+  });
+  pendBytes=0;
+  dbTx('kawalki','readwrite',s=>{ dane.forEach(([c,u])=>s.put(u,[ses,c,nr])); }).catch(()=>{ dbBlad=true; });
+}
+async function wyczyscDysk(){
+  meta={tracks:[null,null,null,null],nagrywane:null};
+  await dbTx('kawalki','readwrite',s=>s.clear()).catch(()=>{});
+  await dbTx('inne','readwrite',s=>s.clear()).catch(()=>{});
+}
+// po otwarciu strony: jeśli na dysku zostało nagranie, można je przywrócić
+(async()=>{
+  db=await dbOpen(); if(!db) return;
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  const m=await dbTx('inne','readonly',s=>s.get('meta')).catch(()=>null);
+  if(!m){ await wyczyscDysk(); return; }
+  if(m.nagrywane){                    // karta padła w trakcie nagrywania – odzyskujemy to, co zdążyło się zapisać
+    const n=m.nagrywane;
+    n.ch.forEach(c=>{ m.tracks[c]={sesja:n.sesja,sr:n.sr,skip:Math.round(n.lat[c>>1]*n.sr)*3}; });
+    m.nagrywane=null;
+  }
+  if(!m.tracks.some(Boolean) || !confirm('Przywrócić ostatnie nagranie?')){ await wyczyscDysk(); return; }
+  for(let c=0;c<4;c++){
+    const t=m.tracks[c]; if(!t) continue;
+    const kaw=await dbTx('kawalki','readonly',s=>s.getAll(zakres(t.sesja,c))).catch(()=>null)||[];
+    let skip=t.skip; const parts=[];
+    for(const ch of kaw){
+      if(skip>=ch.length){ skip-=ch.length; continue; }
+      parts.push(skip?ch.subarray(skip):ch); skip=0;
+    }
+    if(parts.length) tracks[c]={parts,sr:t.sr,buf:null}; else m.tracks[c]=null;
+  }
+  meta=m; await zapiszMeta();
+  // sprzątanie kawałków, do których nic już nie prowadzi
+  const klucze=await dbTx('kawalki','readonly',s=>s.getAllKeys()).catch(()=>null)||[];
+  const zbedne=klucze.filter(k=>!(meta.tracks[k[1]] && meta.tracks[k[1]].sesja===k[0]));
+  if(zbedne.length) dbTx('kawalki','readwrite',s=>{ zbedne.forEach(k=>s.delete(k)); }).catch(()=>{});
+  const p=await dbTx('inne','readonly',s=>s.get('podklad')).catch(()=>null);
+  if(p){
+    try{
+      const dec=new OfflineAudioContext(2,1,ctx?ctx.sampleRate:48000);
+      podkladBuf=await dec.decodeAudioData(await p.blob.arrayBuffer());
+      podkladBtn.classList.add('on'); podkladBtn.title=p.name;
+    }catch(e){}
+  }
+  updateState();
+})();
+
+// ===== Okno ścieżek (jak w Samplitude): fale nagrań i podkładu, oś czasu, kursor =====
+// Tylko do patrzenia – niczego nie zmienia w nagraniach.
+const arrC=document.getElementById('arrC'), arrX=arrC.getContext('2d');
+const LINIJKA=19, WYS=46, GLOWA=86, PARA=30;
+const przyciskiUsun=[null,null];
+let liveP=[], liveIdx=[], liveN=[], byloNagr=false, byloGra=false, kursorT0=0;
+const czasTxt=s=>{ const p=n=>String(n).padStart(2,'0'); return p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(Math.floor(s%60)); };
+// szczyty z nagranego śladu (24 bity w kawałkach)
+function szczytyCzesci(parts,sr,W,D){
+  const pk=new Float32Array(W), naKol=D*sr/W, st=Math.max(1,Math.floor(naKol/64))*3;
+  let fr=0;
+  for(const b of parts){
+    for(let j=0;j<b.length;j+=st){
+      let v=b[j]|(b[j+1]<<8)|(b[j+2]<<16); if(v&0x800000) v-=0x1000000;
+      const a=Math.abs(v)/8388608, k=Math.floor((fr+j/3)/naKol);
+      if(k<W && a>pk[k]) pk[k]=a;
+    }
+    fr+=b.length/3;
+  }
+  return pk;
+}
+function szczytyBufora(buf,ch,W,D){
+  const d=buf.getChannelData(Math.min(ch,buf.numberOfChannels-1)), pk=new Float32Array(W), naKol=D*buf.sampleRate/W, st=Math.max(1,Math.floor(naKol/64));
+  for(let i=0;i<d.length;i+=st){ const a=Math.abs(d[i]), k=Math.floor(i/naKol); if(k<W && a>pk[k]) pk[k]=a; }
+  return pk;
+}
+const dlugoscSladu=t=>t.parts.reduce((a,b)=>a+b.length,0)/3/t.sr;
+// w trakcie nagrywania: szczyt każdego nowego kawałka
+function zbierzNaZywo(){
+  recCh.forEach((c,k)=>{
+    const lista=recData[k]; if(!lista) return;
+    while(liveIdx[k]<lista.length){
+      const b=lista[liveIdx[k]++]; let p=0;
+      for(let j=0;j<b.length;j+=24){ let v=b[j]|(b[j+1]<<8)|(b[j+2]<<16); if(v&0x800000) v-=0x1000000; const a=Math.abs(v)/8388608; if(a>p) p=a; }
+      liveP[k].push([liveN[k],b.length/3,p]); liveN[k]+=b.length/3;
+    }
+  });
+}
+function rysujSlady(){
+  const dpr=window.devicePixelRatio||1, cw=arrC.clientWidth, ch=LINIJKA+4*WYS;
+  if(arrC.width!==Math.round(cw*dpr)||arrC.height!==Math.round(ch*dpr)){ arrC.width=Math.round(cw*dpr); arrC.height=Math.round(ch*dpr); arrC.style.height=ch+'px'; }
+  const x=arrX; x.setTransform(dpr,0,0,dpr,0,0);
+  const W=Math.max(1,Math.floor(cw-GLOWA)), sr=ctx?ctx.sampleRate:48000;
+  const teraz=(recording||playing)?(performance.now()-kursorT0)/1000:0;
+  // długość osi: najdłuższa rzecz, co najmniej 30 s, zaokrąglone w górę do 30 s
+  let dl=podkladBuf?podkladBuf.duration:0;
+  tracks.forEach(t=>{ if(t) dl=Math.max(dl,dlugoscSladu(t)); });
+  dl=Math.max(dl,teraz);
+  const D=Math.max(30,Math.ceil(dl/30+0.0001)*30);
+  // tło
+  x.fillStyle='#b9bbc6'; x.fillRect(0,0,cw,ch);
+  // linijka czasu
+  const g=x.createLinearGradient(0,0,0,LINIJKA); g.addColorStop(0,'#f2f2f5'); g.addColorStop(1,'#c9cad3');
+  x.fillStyle=g; x.fillRect(0,0,cw,LINIJKA);
+  x.fillStyle='#55576a'; x.fillRect(0,LINIJKA-1,cw,1);
+  const krok=D<=60?5:D<=180?10:D<=600?30:60;
+  x.font='10px Tahoma,sans-serif'; x.textBaseline='middle';
+  for(let s=0;s<=D;s+=krok){
+    const px=GLOWA+s/D*W;
+    const duzy=s%(krok*2)===0;
+    x.fillStyle='#222'; x.fillRect(Math.round(px),duzy?7:12,1,LINIJKA-(duzy?8:13));
+    if(duzy && s>0 && px<cw-50) x.fillText(czasTxt(s),px+3,7);
+  }
+  // ścieżki
+  for(let c=0;c<4;c++){
+    const y=LINIJKA+c*WYS;
+    x.fillStyle=c%2?'#b3b5c1':'#bec0cb'; x.fillRect(GLOWA,y,W,WYS);
+    // głowa ścieżki: z prawej „1 L”, „2 P”…, z lewej para A / B z ✖ (rysowana niżej)
+    const lewa=c%2===0, para=c>>1;
+    x.fillStyle='#d4d4dc'; x.fillRect(PARA,y,GLOWA-PARA,WYS); if(lewa) x.fillRect(0,y,PARA,2*WYS);
+    x.fillStyle='#fff'; x.fillRect(PARA,y,GLOWA-PARA,1); x.fillRect(PARA,y,1,WYS);
+    if(lewa){ x.fillRect(0,y,PARA,1); x.fillRect(0,y,1,2*WYS); }
+    x.fillStyle='#55576a'; x.fillRect(PARA,y+WYS-1,cw-PARA,1); x.fillRect(GLOWA-1,y,1,WYS);
+    if(!lewa){ x.fillRect(0,y+WYS-1,PARA,1); }
+    x.fillStyle=COLORS[c]; x.fillRect(PARA+4,y+WYS/2-9,18,18);
+    x.fillStyle='#000'; x.font='bold 12px Tahoma,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(c+1,PARA+13,y+WYS/2+1);
+    x.fillText(lewa?'L':'P',PARA+30,y+WYS/2+1); x.textAlign='left';
+    if(lewa){
+      const pY=y, pH=2*WYS, maNagr=!!(tracks[c]||tracks[c+1]);
+      x.fillStyle='#55576a'; x.fillRect(PARA-1,pY,1,pH);
+      x.fillStyle='#000'; x.font='bold 16px Tahoma,sans-serif'; x.textAlign='center';
+      x.fillText(para?'B':'A',PARA/2,pY+pH/2-14); x.textAlign='left';
+      // ✖ – usuwa nagranie z obu ścieżek pary
+      const bx=PARA/2-9, by=pY+pH/2+4;
+      x.fillStyle='#e2e2e8'; x.fillRect(bx,by,18,18);
+      x.fillStyle='#fff'; x.fillRect(bx,by,18,1); x.fillRect(bx,by,1,18);
+      x.fillStyle='#55576a'; x.fillRect(bx,by+17,18,1); x.fillRect(bx+17,by,1,18);
+      x.strokeStyle=(maNagr&&!recording)?'#000':'#a0a0aa'; x.lineWidth=2.5; x.lineCap='round';
+      x.beginPath(); x.moveTo(bx+5,by+5); x.lineTo(bx+13,by+13); x.moveTo(bx+13,by+5); x.lineTo(bx+5,by+13); x.stroke();
+      x.lineWidth=1; x.lineCap='butt';
+      przyciskiUsun[para]={x0:bx,x1:bx+18,y0:by,y1:by+18};
+    }
+    // klocki na ścieżce: podkład (1–2), nagranie, nagrywanie na żywo
+    const klocki=[];
+    if(c<2 && podkladBuf){
+      const k='pk'+c+'_'+W+'_'+D;
+      if(!podkladBuf._pk||podkladBuf._pk.k!==k) podkladBuf._pk={k,p:szczytyBufora(podkladBuf,c,W,D)};
+      klocki.push({nazwa:podkladBtn.title||'Podkład',dl:podkladBuf.duration,pk:podkladBuf._pk.p});
+    }
+    const kr=recording?recCh.indexOf(c):-1;
+    if(kr>=0){
+      const pk=new Float32Array(W), naKol=D*sr/W;
+      for(const [od,ile,p] of liveP[kr]||[]){ const k0=Math.floor(od/naKol), k1=Math.floor((od+ile)/naKol); for(let k=k0;k<=k1&&k<W;k++) if(p>pk[k]) pk[k]=p; }
+      klocki.push({nazwa:'REC',dl:(liveN[kr]||0)/sr,pk,rec:true});
+    }else if(tracks[c]){
+      const t=tracks[c], k=W+'_'+D;
+      if(!t._pk||t._pk.k!==k) t._pk={k,p:szczytyCzesci(t.parts,t.sr,W,D)};
+      klocki.push({nazwa:'Nagranie',dl:dlugoscSladu(t),pk:t._pk.p});
+    }
+    const h=(WYS-6)/Math.max(1,klocki.length);
+    klocki.forEach((kl,i)=>{
+      const y0=y+3+i*h, kw=Math.max(2,Math.min(W,kl.dl/D*W));
+      x.fillStyle=kl.rec?'#f3d6d6':'#e4e7ee'; x.fillRect(GLOWA,y0,kw,h-1);
+      x.fillStyle=kl.rec?'#d33':'#f08a24'; x.fillRect(GLOWA,y0,kw,11);
+      x.save(); x.beginPath(); x.rect(GLOWA,y0,kw,11); x.clip();
+      x.fillStyle='#000'; x.font='10px Tahoma,sans-serif'; x.fillText(kl.nazwa,GLOWA+3,y0+6); x.restore();
+      x.strokeStyle='#5d5f6e'; x.strokeRect(GLOWA+.5,y0+.5,kw-1,h-2);
+      const sr0=y0+11+(h-12)/2, amp=(h-14)/2;
+      x.fillStyle='#1a3f8a';
+      for(let k=0;k<kw;k++){ const a=Math.min(1,kl.pk[k]||0)*amp; if(a>0.3) x.fillRect(GLOWA+k,sr0-a,1,2*a); }
+    });
+  }
+  // kursor
+  if(recording||playing){
+    const px=GLOWA+Math.min(1,teraz/D)*W;
+    x.fillStyle=recording?'#c00':'#000'; x.fillRect(Math.round(px),0,1,ch);
+  }
+  if(typeof rysujLampki==='function') rysujLampki();
+}
+// po każdej zmianie stanu (nagranie skończone, podkład wczytany/usunięty, przywrócenie) rysujemy na nowo
+{ const stary=updateState; updateState=function(){ stary(); rysujSlady(); }; }
+window.addEventListener('resize',rysujSlady);
+let ostatnieRys=0;
+(function petla(t){
+  if(recording && !byloNagr){ liveP=recCh.map(()=>[]); liveIdx=recCh.map(()=>0); liveN=recCh.map(()=>0); kursorT0=performance.now(); }
+  if(playing && !byloGra) kursorT0=performance.now();
+  const zmiana=(recording!==byloNagr)||(playing!==byloGra);
+  byloNagr=recording; byloGra=playing;
+  if(recording) zbierzNaZywo();
+  if(zmiana || ((recording||playing) && t-ostatnieRys>80)){ ostatnieRys=t; rysujSlady(); }
+  requestAnimationFrame(petla);
+})(0);
+rysujSlady();
+
+// ===== Zielone lampki: świecą, gdy na danej linii jest sygnał (jak wskaźniki na ekranie) =====
+function rysujLampki(){
+  const dpr=window.devicePixelRatio||1; arrX.setTransform(dpr,0,0,dpr,0,0);
+  for(let c=0;c<4;c++){
+    const cx=PARA+46, cy=LINIJKA+c*WYS+WYS/2, on=shown[c]>10;
+    arrX.fillStyle='#d4d4dc'; arrX.fillRect(cx-8,cy-8,16,16);
+    if(on){ arrX.shadowColor='#3f3'; arrX.shadowBlur=3; }
+    arrX.fillStyle=on?'#3d3':'#7a7a84';
+    arrX.beginPath(); arrX.arc(cx,cy,4,0,Math.PI*2); arrX.fill();
+    arrX.shadowBlur=0;
+  }
+}
+(function lampki(){ rysujLampki(); requestAnimationFrame(lampki); })();
+
+// ===== ✖ przy parze A / B: usuwa nagranie z obu ścieżek pary (L + P), także z dysku =====
+arrC.addEventListener('click',e=>{
+  if(recording) return;
+  const r=arrC.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  const para=przyciskiUsun.findIndex(b=>b && px>=b.x0 && px<=b.x1 && py>=b.y0 && py<=b.y1);
+  if(para<0) return;
+  const c0=para*2;
+  if(!tracks[c0] && !tracks[c0+1]) return;
+  if(!confirm('Usunąć nagranie '+(para?'B (3 L + 4 P)':'A (1 L + 2 P)')+'?')) return;
+  stopPlay();
+  for(const c of [c0,c0+1]){
+    const stary=meta.tracks[c];
+    meta.tracks[c]=null; tracks[c]=null;
+    if(stary) usunKawalki(stary.sesja,c);
+  }
+  zapiszMeta();
+  updateState();
+});
+
+// ===== FX podkładu (para A: podkład + ślady 1–2): Szerokość, Pogłos, Brud =====
+// Brud – silnik Brud Alicji 2 (z brud_silnik.hpp), Magia wyłączona, Pasmo/Szum/Pływanie na 0 → gałka Brud jak we wtyczce.
+// Szerokość – przepis z Disco Alicji: powyżej 200 Hz szerzej, poniżej bliżej środka; na 100 tyle co Magia w Disco.
+// Pogłos – pogłos Alicji (ten sam przepis co pogłos vox), osobny i bardzo słaby: tylko skleja całość.
+// ===== Brud Alicji 2 – silnik przeniesiony 1:1 z brud_silnik.hpp (C++) do JavaScriptu =====
+// Te same filtry, to samo zagęszczanie ×4, te same pasma, przestery i wyrównanie głośności.
+class BrudSilnik {
+  // ---------- filtr drugiego rzędu: współczynniki [b0,b1,b2,a1,a2], stan {z1,z2} ----------
+  static dolno(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
+    return [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; }
+  static gorno(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
+    return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; }
+  static wszech(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
+    return [(1 - al) / a0, -2 * c / a0, 1, -2 * c / a0, (1 - al) / a0]; }
+  static gorka(f, q, dB, sr) { const A = Math.pow(10, dB / 40), w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al / A;
+    return [(1 + al * A) / a0, -2 * c / a0, (1 - al * A) / a0, -2 * c / a0, (1 - al / A) / a0]; }
+  static polkaGorna(f, dB, sr) { const A = Math.pow(10, dB / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / 2 * Math.sqrt(2), s = 2 * Math.sqrt(A) * al;
+    const a0 = (A + 1) - (A - 1) * c + s;
+    return [A * ((A + 1) + (A - 1) * c + s) / a0, -2 * A * ((A - 1) + (A + 1) * c) / a0, A * ((A + 1) + (A - 1) * c - s) / a0,
+            2 * ((A - 1) - (A + 1) * c) / a0, ((A + 1) - (A - 1) * c - s) / a0]; }
+  static odwrotny(c) { return [1 / c[0], c[3] / c[0], c[4] / c[0], c[1] / c[0], c[2] / c[0]]; }
+  static F() { return { z1: 0, z2: 0 }; }
+  static k(c, s, x) { const y = c[0] * x + s.z1; s.z1 = c[1] * x - c[3] * y + s.z2; s.z2 = c[2] * x - c[4] * y; return y; }
+
+  // ---------- filtr połówkowy (zagęszczanie ×2 / rozrzedzanie ÷2) ----------
+  static polowkowy(N, tlumienie) {
+    const c = (N - 1) / 2, h = new Float64Array(c + 1), beta = 0.1102 * (tlumienie - 8.7);
+    const i0 = x => { let s = 1, t = 1; for (let k = 1; k < 60; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; };
+    let suma = 0;
+    for (let j = 0; j <= c; j++) { const n = 2 * j - c, r = n / c;
+      h[j] = 0.5 * Math.sin(Math.PI * n / 2) / (Math.PI * n / 2) * i0(beta * Math.sqrt(1 - r * r)) / i0(beta); suma += h[j]; }
+    for (let j = 0; j <= c; j++) h[j] *= 0.5 / suma;
+    return { h, c };
+  }
+  static gora2(p) { let n = 1; while (n < p.c + 2) n <<= 1; return { p, x: new Float64Array(n), poz: 0, maska: n - 1 }; }
+  static gora2krok(g, we, out, o) {
+    const m = g.maska, x = g.x; g.poz = (g.poz + 1) & m; x[g.poz] = we;
+    const c = g.p.c, h = g.p.h, poz = g.poz; let s = 0;
+    for (let j = 0; j < (c + 1) / 2; j++) s += h[j] * (x[(poz - j) & m] + x[(poz - c + j) & m]);
+    out[o] = 2 * s; out[o + 1] = x[(poz - (c - 1) / 2) & m];
+  }
+  static dol2(p) { let n = 1; while (n < p.c + 2) n <<= 1; return { p, a: new Float64Array(n), b: new Float64Array(n), poz: 0, maska: n - 1 }; }
+  static dol2krok(d, va, vb) {
+    const m = d.maska; d.poz = (d.poz + 1) & m; d.a[d.poz] = va; d.b[d.poz] = vb;
+    const c = d.p.c, h = d.p.h, b = d.b, poz = d.poz; let s = 0;
+    for (let j = 0; j < (c + 1) / 2; j++) s += h[j] * (b[(poz - j) & m] + b[(poz - c + j) & m]);
+    return s + 0.5 * d.a[(poz - (c - 1) / 2) & m];
+  }
+
+  // ---------- kształty przesteru ----------
+  static tasma(x) { return Math.tanh(x); }
+  static lampa(x) { const tb = Math.tanh(0.2), n = 1 / (1 - tb * tb); return (Math.tanh(x + 0.2) - tb) * n; }
+  static tasmaWspolna(x) { const tb = Math.tanh(0.12), n = 1 / (1 - tb * tb); return (Math.tanh(x + 0.12) - tb) * n; }
+  static sufit(x) { const a = Math.abs(x); if (a <= 0.78) return x; const y = 0.78 + 0.19 * Math.tanh((a - 0.78) / 0.19); return x < 0 ? -y : y; }
+
+  // ---------- wyrównanie głośności (tabela) ----------
+  static wyrownanie(f) {
+    const N = 128, maxT = 2.0, t = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) { const T = maxT * i / N; if (i === 0) { t[i] = 1; continue; }
+      let m = 0, m2 = 0, w = 0;
+      for (let k = -400; k <= 400; k++) { const n = k * 0.0125, g = Math.exp(-n * n / 2), y = f(T * n); m += g * y; m2 += g * y * y; w += g; }
+      m /= w; m2 /= w; t[i] = T / Math.sqrt(m2 - m * m); }
+    return { t, N, maxT };
+  }
+  static ile(w, T) { const p = Math.min(T, w.maxT) / w.maxT * w.N, i = Math.min(Math.floor(p), w.N - 1); return w.t[i] + (w.t[i + 1] - w.t[i]) * (p - i); }
+
+  // ---------- słuchacz głośności pasma ----------
+  static sluchacz(sr) { return { krotka: 0, obw: 0.01, kKr: 1 - Math.exp(-1 / (0.05 * sr)), kAtak: 1 - Math.exp(-1 / (0.15 * sr)), opad: Math.pow(10, -1.5 / 10 / sr) }; }
+  static slKrok(s, moc) {
+    s.krotka += (moc - s.krotka) * s.kKr;
+    if (s.krotka > s.obw) s.obw += (s.krotka - s.obw) * s.kAtak;
+    else if (s.krotka > 1e-6) s.obw *= s.opad;
+    if (s.obw < 1e-4) s.obw = 1e-4;
+    return s.obw;
+  }
+  static losowy(z) { return { s: z >>> 0 }; }
+  static losKrok(l) { let s = l.s; s = (s ^ (s << 13)) >>> 0; s = (s ^ (s >>> 17)) >>> 0; s = (s ^ (s << 5)) >>> 0; l.s = s; return (s | 0) / 2147483648; }
+
+  constructor(sr) {
+    const B = BrudSilnik;
+    this.u = { brud: 0, pasmo: 0, szum: 0, plywanie: 0, suchy: false, magia: false };
+    this.wLampa = B.wyrownanie(B.lampa); this.wTasma = B.wyrownanie(B.tasma); this.wWspolna = B.wyrownanie(B.tasmaWspolna);
+    this.polA = B.polowkowy(131, 96); this.polB = B.polowkowy(23, 96);
+    this.F1 = 160; this.F2 = 3200; this.KAL = 0.75;
+    this.A1 = 0.0030 / (2 * Math.PI * 0.55); this.A2 = 0.0012 / (2 * Math.PI * 0.21); this.A3 = 0.0006 / (2 * Math.PI * 6.7);
+    this.SZUM_KAL = 1.33; this.POMPA_MAGII = 0.5; this.ODDANIE = 1.15;
+    this.przygotuj(sr);
+  }
+  opoznienie() { return this.opozn; }
+
+  przygotuj(czest) {
+    const B = BrudSilnik, sr = czest; this.sr = sr; const sr4 = this.sr4 = 4 * sr;
+    const bazaT = 4 * Math.round(0.003 * sr) + 1;
+    this.tasmaBaza = bazaT; this.opozn = Math.trunc((4 * this.polA.c + 2 * this.polB.c - 3 + bazaT) / 4);
+    let n = 1; while (n < bazaT + Math.trunc(0.003 * sr4) + 8) n <<= 1;
+    this.kan = [0, 1].map(k => ({
+      gA: B.gora2(this.polA), gB: B.gora2(this.polB), dB_: B.dol2(this.polB), dA: B.dol2(this.polA),
+      tasmaBuf: new Float64Array(n), tPoz: 0, tMaska: n - 1,
+      lp1a: B.F(), lp1b: B.F(), hp1a: B.F(), hp1b: B.F(), ap2: B.F(), lp2a: B.F(), lp2b: B.F(), hp2a: B.F(), hp2b: B.F(),
+      pre: B.F(), de: B.F(), pHp: B.F(), pLp: B.F(), pGorka: B.F(), bDol: B.F(), bObec: B.F(), pokHp: B.F(), pokLp: B.F(),
+      dcX: 0, dcY: 0, szumLp: 0, dc2X: 0, dc2Y: 0,
+      pok: null, rozm: null, pPoz: 0, pMaska: 0, rPoz: 0, odb: [0, 0, 0, 0, 0],
+      los: B.losowy(k ? 0x9E3779B9 : 0x1234567),
+      such: new Float32Array(Math.max(1, this.opozn)), sPoz: 0 }));
+    const ODB_MS = [[7.3, 12.1, 18.7, 25.3, 31.9], [8.9, 13.7, 20.3, 27.1, 34.3]], ROZM_MS = [4.1, 5.3];
+    let np = 1; while (np < Math.trunc(0.04 * sr) + 8) np <<= 1;
+    for (let k = 0; k < 2; k++) { const K = this.kan[k]; K.pok = new Float64Array(np); K.pMaska = np - 1; K.pPoz = 0;
+      for (let j = 0; j < 5; j++) K.odb[j] = Math.round(ODB_MS[k][j] * 0.001 * sr);
+      K.rozm = new Float64Array(Math.round(ROZM_MS[k] * 0.001 * sr)); K.rPoz = 0; }
+    this.cPokHp = B.gorno(250, Math.SQRT1_2, sr); this.cPokLp = B.dolno(5000, Math.SQRT1_2, sr);
+    this.sWe = B.sluchacz(sr); this.kMoc = 1 - Math.exp(-1 / (0.005 * sr)); this.kAtak = 1 - Math.exp(-1 / (0.010 * sr)); this.kPowrot = 1 - Math.exp(-1 / (0.220 * sr));
+    this.kDet = 1 - Math.exp(-2 * Math.PI * 150 / sr); this.detZ = 0; this.kSred = 1 - Math.exp(-1 / (1.5 * sr));
+    this.moc = 0; this.sciszenie = 0; this.srednie = 0;
+    const q = Math.SQRT1_2;
+    this.cLp1 = B.dolno(this.F1, q, sr4); this.cHp1 = B.gorno(this.F1, q, sr4);
+    this.cLp2 = B.dolno(this.F2, q, sr4); this.cHp2 = B.gorno(this.F2, q, sr4); this.cAp2 = B.wszech(this.F2, q, sr4);
+    this.cPre = B.polkaGorna(4000, 6, sr4); this.cDe = B.odwrotny(this.cPre);
+    this.dcR = Math.exp(-2 * Math.PI * 5 / sr4); this.dcR2 = Math.exp(-2 * Math.PI * 2 / sr4);
+    this.gMagia = this.u.magia ? 1 : 0; this.gPompa = this.POMPA_MAGII * this.gMagia;
+    this.szumK = 1 - Math.exp(-2 * Math.PI * 1500 / sr4);
+    this.sDol = B.sluchacz(sr4); this.sSrodek = B.sluchacz(sr4); this.sGora = B.sluchacz(sr4); this.sCalosc = B.sluchacz(sr4);
+    this.faza1 = this.faza2 = this.faza3 = 0; this.obecnosc = 0; this.bramka = 0; this.suchyMix = this.u.suchy ? 1 : 0;
+    this.gBrud = this.u.brud / 100; this.gPasmo = this.u.pasmo / 100; this.gSzum = this.u.szum / 100; this.gPlyw = this.u.plywanie / 100;
+    this.a = [new Float64Array(4), new Float64Array(4)]; this.p2 = new Float64Array(2);
+    this.dol = new Float64Array(2); this.sro = new Float64Array(2); this.gor = new Float64Array(2); this.suma = new Float64Array(2); this.x2 = new Float64Array(2);
+    this.przelicz();
+  }
+
+  graj(weL, weP, wyL, wyP, ile) {
+    const B = BrudSilnik, u = this.u, sr = this.sr;
+    let i = 0;
+    while (i < ile) {
+      const kawalek = Math.min(32, ile - i);
+      const k = 1 - Math.exp(-kawalek / (0.03 * sr));
+      this.gBrud += (u.brud / 100 - this.gBrud) * k; this.gPasmo += (u.pasmo / 100 - this.gPasmo) * k; this.gSzum += (u.szum / 100 - this.gSzum) * k;
+      this.gPlyw += (u.plywanie / 100 - this.gPlyw) * k; this.gMagia += ((u.magia ? 1 : 0) - this.gMagia) * k;
+      if (Math.abs((u.magia ? 1 : 0) - this.gMagia) < 1e-5) this.gMagia = u.magia ? 1 : 0;
+      this.gPompa = this.POMPA_MAGII * this.gMagia;
+      if (Math.abs(u.brud / 100 - this.gBrud) < 1e-5) this.gBrud = u.brud / 100;
+      if (Math.abs(u.pasmo / 100 - this.gPasmo) < 1e-5) this.gPasmo = u.pasmo / 100;
+      if (Math.abs(u.szum / 100 - this.gSzum) < 1e-5) this.gSzum = u.szum / 100;
+      if (Math.abs(u.plywanie / 100 - this.gPlyw) < 1e-5) this.gPlyw = u.plywanie / 100;
+      this.przelicz();
+      const suchyCel = u.suchy ? 1 : 0, kS = 1 - Math.exp(-1 / (0.01 * sr));
+      for (let j = 0; j < kawalek; j++, i++) {
+        let xl = weL[i], xp = weP[i];
+        if (xl * xl + xp * xp > 1e-9) this.obecnosc = Math.trunc(sr); else if (this.obecnosc > 0) this.obecnosc--;
+        this.bramka += ((this.obecnosc > 0 ? 1 : 0) - this.bramka) * this.kBramka;
+        // mały pokój
+        if (this.pokojGl > 0) {
+          const zr = [0.75 * xl + 0.25 * xp, 0.25 * xl + 0.75 * xp], od = [0, 0], SILA = [0.9, -0.75, 0.6, -0.5, 0.4];
+          for (let c = 0; c < 2; c++) { const K = this.kan[c];
+            K.pPoz = (K.pPoz + 1) & K.pMaska; K.pok[K.pPoz] = B.k(this.cPokLp, K.pokLp, B.k(this.cPokHp, K.pokHp, zr[c]));
+            let sm = 0; for (let q = 0; q < 5; q++) sm += SILA[q] * K.pok[(K.pPoz - K.odb[q]) & K.pMaska];
+            const st = K.rozm[K.rPoz], wy = st - 0.5 * sm; K.rozm[K.rPoz] = sm + 0.5 * wy; K.rPoz = (K.rPoz + 1) % K.rozm.length;
+            od[c] = wy; }
+          xl += this.pokojGl * od[0]; xp += this.pokojGl * od[1];
+        }
+        // Pompa
+        { const pCale = 0.5 * (xl * xl + xp * xp); this.detZ += (0.5 * (xl + xp) - this.detZ) * this.kDet;
+          const p2 = pCale + 3 * this.detZ * this.detZ; this.moc += (p2 - this.moc) * this.kMoc;
+          const obwDb = 10 * Math.log10(B.slKrok(this.sWe, pCale));
+          const nad = 10 * Math.log10(this.moc + 1e-12) - (obwDb + 3 - 13 * this.gPompa), ile_ = nad <= -3 ? 0 : nad < 3 ? (nad + 3) * (nad + 3) / 12 : nad;
+          const cel = -ile_ * (1 - 1 / (1 + 9 * this.gPompa));
+          this.sciszenie += (cel - this.sciszenie) * (cel < this.sciszenie ? this.kAtak : this.kPowrot);
+          if (this.moc > 1e-6 || this.gPompa <= 0) this.srednie += (this.sciszenie - this.srednie) * this.kSred;
+          const g = Math.pow(10, (this.sciszenie - this.ODDANIE * this.srednie) / 20); xl *= g; xp *= g; }
+        const a = this.a, p2 = this.p2, K0 = this.kan[0], K1 = this.kan[1];
+        B.gora2krok(K0.gA, xl, p2, 0); B.gora2krok(K0.gB, p2[0], a[0], 0); B.gora2krok(K0.gB, p2[1], a[0], 2);
+        B.gora2krok(K1.gA, xp, p2, 0); B.gora2krok(K1.gB, p2[0], a[1], 0); B.gora2krok(K1.gB, p2[1], a[1], 2);
+        for (let n = 0; n < 4; n++) { this.gesto(a[0][n], a[1][n]); a[0][n] = this.x2[0]; a[1][n] = this.x2[1]; }
+        const l0 = B.dol2krok(K0.dB_, a[0][0], a[0][1]), l1 = B.dol2krok(K0.dB_, a[0][2], a[0][3]), yl = B.dol2krok(K0.dA, l0, l1);
+        const r0 = B.dol2krok(K1.dB_, a[1][0], a[1][1]), r1 = B.dol2krok(K1.dB_, a[1][2], a[1][3]), yp = B.dol2krok(K1.dA, r0, r1);
+        const sl = K0.such[K0.sPoz], sp = K1.such[K1.sPoz]; K0.such[K0.sPoz] = weL[i]; K1.such[K1.sPoz] = weP[i];
+        K0.sPoz = (K0.sPoz + 1) % K0.such.length; K1.sPoz = K0.sPoz;
+        this.suchyMix += (suchyCel - this.suchyMix) * kS;
+        wyL[i] = yl + (sl - yl) * this.suchyMix; wyP[i] = yp + (sp - yp) * this.suchyMix;
+      }
+    }
+  }
+
+  // jeden krok w gęstym (×4) tempie, oba kanały naraz → wynik w this.x2
+  gesto(l, p) {
+    const B = BrudSilnik, x0 = l, x1 = p, sr4 = this.sr4;
+    let opT = this.tasmaBaza;
+    if (this.plywGl > 0) {
+      const P2 = 2 * Math.PI;
+      this.faza1 += this.d1; if (this.faza1 > P2) this.faza1 -= P2; this.faza2 += this.d2; if (this.faza2 > P2) this.faza2 -= P2; this.faza3 += this.d3; if (this.faza3 > P2) this.faza3 -= P2;
+      opT += this.plywGl * (this.A1 * Math.sin(this.faza1) + this.A2 * Math.sin(this.faza2 + 1.3) + this.A3 * Math.sin(this.faza3)) * sr4;
+    }
+    const cale = Math.trunc(opT), fr = opT - cale, dol = this.dol, sro = this.sro, gor = this.gor;
+    for (let k = 0; k < 2; k++) { const K = this.kan[k], m = K.tMaska, tb = K.tasmaBuf;
+      K.tPoz = (K.tPoz + 1) & m; tb[K.tPoz] = k ? x1 : x0;
+      let v;
+      if (fr === 0) v = tb[(K.tPoz - cale) & m];
+      else { const y0 = tb[(K.tPoz - cale + 1) & m], y1 = tb[(K.tPoz - cale) & m], y2 = tb[(K.tPoz - cale - 1) & m], y3 = tb[(K.tPoz - cale - 2) & m], d = fr;
+        const c0 = -(d) * (d - 1) * (d - 2) / 6, c1 = (d + 1) * (d - 1) * (d - 2) / 2, c2 = -(d + 1) * d * (d - 2) / 2, c3 = (d + 1) * d * (d - 1) / 6;
+        v = c0 * y0 + c1 * y1 + c2 * y2 + c3 * y3; }
+      const d1_ = B.k(this.cLp1, K.lp1b, B.k(this.cLp1, K.lp1a, v)), reszta = B.k(this.cHp1, K.hp1b, B.k(this.cHp1, K.hp1a, v));
+      dol[k] = B.k(this.cAp2, K.ap2, d1_);
+      sro[k] = B.k(this.cLp2, K.lp2b, B.k(this.cLp2, K.lp2a, reszta));
+      gor[k] = B.k(this.cHp2, K.hp2b, B.k(this.cHp2, K.hp2a, reszta));
+    }
+    const oD = Math.sqrt(B.slKrok(this.sDol, 0.5 * (dol[0] * dol[0] + dol[1] * dol[1])));
+    const oS = Math.sqrt(B.slKrok(this.sSrodek, 0.5 * (sro[0] * sro[0] + sro[1] * sro[1])));
+    const oG = Math.sqrt(B.slKrok(this.sGora, 0.5 * (gor[0] * gor[0] + gor[1] * gor[1])));
+    const suma = this.suma;
+    for (let k = 0; k < 2; k++) { const K = this.kan[k];
+      let d = dol[k], s = sro[k], g = gor[k];
+      if (this.tD > 1e-4) { const w = this.tD / oD; d = B.tasma(d * w) / w * this.mD; }
+      if (this.tS > 1e-4) { const w = this.tS / oS; s = B.lampa(s * w) / w * this.mS; }
+      if (this.tG > 1e-4) { const w = this.tG / oG; g = B.tasma(g * w) / w * this.mG; }
+      const sy = s - K.dcX + this.dcR * K.dcY; K.dcX = s; K.dcY = sy;
+      suma[k] = B.k(this.cPre, K.pre, d + sy + g);
+    }
+    const oC = Math.sqrt(B.slKrok(this.sCalosc, 0.5 * (suma[0] * suma[0] + suma[1] * suma[1])));
+    for (let k = 0; k < 2; k++) { const K = this.kan[k];
+      let y = suma[k];
+      if (this.tC > 1e-4) { const w = this.tC / oC; y = (Math.tanh(y * w + this.wspB) - this.wspTb) * this.wspN / w * this.mC; }
+      y = B.k(this.cDe, K.de, y);
+      { const yy = y - K.dc2X + this.dcR2 * K.dc2Y; K.dc2X = y; K.dc2Y = yy; y = yy; }
+      if (this.barwaWl) y = B.k(this.cObec, K.bObec, B.k(this.cDol, K.bDol, y));
+      if (this.szumGl > 0) { const n = B.losKrok(K.los) + B.losKrok(K.los); K.szumLp += (n - K.szumLp) * this.szumK; y += (n - 0.85 * K.szumLp) * this.szumGl * this.bramka; }
+      if (this.pasmoWl) y = B.k(this.cGorka, K.pGorka, B.k(this.cPasLp, K.pLp, B.k(this.cPasHp, K.pHp, y)));
+      if (this.sufitIle > 0) y += this.sufitIle * (B.sufit(y) - y);
+      this.x2[k] = y;
+    }
+  }
+
+  przelicz() {
+    const B = BrudSilnik, M = this.gMagia, b = Math.pow(this.gBrud, 1.7 - 0.4 * M), sr4 = this.sr4, KAL = this.KAL;
+    this.tD = (0.5 - 0.1 * M) * b; this.tS = (1.1 - 0.3 * M) * b; this.tG = (0.45 - 0.1 * M) * b; this.tC = (0.4 + 0.6 * M) * b;
+    this.mD = B.ile(this.wTasma, this.tD * KAL); this.mS = B.ile(this.wLampa, this.tS * KAL); this.mG = B.ile(this.wTasma, this.tG * KAL);
+    this.mC = B.ile(this.wTasma, this.tC * KAL) + (B.ile(this.wWspolna, this.tC * KAL) - B.ile(this.wTasma, this.tC * KAL)) * M;
+    this.wspB = 0.12 * M; this.wspTb = Math.tanh(this.wspB); this.wspN = 1 / (1 - this.wspTb * this.wspTb);
+    this.barwaWl = this.gBrud > 0 && M > 0; this.sufitIle = M;
+    if (this.barwaWl) { this.cDol = B.gorka(80, 0.8, 3 * this.gBrud * M, sr4); this.cObec = B.gorka(2800, 0.7, 2 * this.gBrud * M, sr4); }
+    this.pokojGl = 0.2 * this.gBrud * M;
+    this.pasmoWl = this.gPasmo > 0;
+    if (this.pasmoWl) { const q = Math.SQRT1_2;
+      this.cPasHp = B.gorno(15 * Math.pow(6, this.gPasmo), q, sr4);
+      this.cPasLp = B.dolno(40000 * Math.pow(0.15, this.gPasmo), q, sr4);
+      this.cGorka = B.gorka(1800, 0.6, 3 * this.gPasmo, sr4); }
+    this.plywGl = this.gPlyw > 0 ? Math.pow(this.gPlyw, 1.3) : 0;
+    this.d1 = 2 * Math.PI * 0.55 / sr4; this.d2 = 2 * Math.PI * 0.21 / sr4; this.d3 = 2 * Math.PI * 6.7 / sr4;
+    this.szumGl = this.gSzum > 0 ? Math.pow(10, (-72 + 34 * this.gSzum) / 20) * Math.min(1, this.gSzum / 0.05) * Math.sqrt(sr4 / 40000) * this.SZUM_KAL : 0;
+    this.kBramka = 1 - Math.exp(-1 / (0.15 * this.sr));
+  }
+}
+
+class PodkladDsp {
+  constructor(sr){ this.b=new BrudSilnik(sr); this.kSz=1-Math.exp(-2*Math.PI*200/sr); this.sLo=0; this.g=0; this.cel=0; this.kG=1-Math.exp(-1/(0.03*sr)); }
+  ustaw(p){ this.b.u.brud=p.brud; this.cel=p.szer/100; }
+  opoznienie(){ return this.b.opoznienie(); }
+  licz(weL,weP,wyL,wyP,ile){
+    this.b.graj(weL,weP,wyL,wyP,ile);
+    for(let i=0;i<ile;i++){
+      this.g+=(this.cel-this.g)*this.kG;
+      const m=0.5*(wyL[i]+wyP[i]); let s=0.5*(wyL[i]-wyP[i]);
+      this.sLo+=(s-this.sLo)*this.kSz; const lo=this.sLo, hi=s-lo;
+      s+=this.g*(0.4*hi-0.5*lo); wyL[i]=m+s; wyP[i]=m-s;
+    }
+  }
+}
+function aWorkletCode(){ return `${BrudSilnik}\n${PodkladDsp}
+class AFx extends AudioWorkletProcessor{
+  constructor(o){ super(); this.d=new PodkladDsp(sampleRate); this.d.ustaw(o.processorOptions); this.z=new Float32Array(128); this.port.onmessage=e=>this.d.ustaw(e.data); }
+  process(we,wy){
+    const i=we[0]||[], o=wy[0], n=o[0].length;
+    if(this.z.length<n) this.z=new Float32Array(n);
+    const L=i[0]||this.z, P=i[1]||L;
+    this.d.licz(L,P,o[0],o[1],n);
+    return true;
+  }
+}
+registerProcessor('a-fx',AFx);`; }
+
+const POGLOS_A_WIELKOSC=0.25;   // wielkość pogłosu podkładu (jak gałka Wielkość 25) – stała
+const POGLOS_A_MAX=0.086;   // gałka Pogłos na 100 – dobrane pomiarem: pogłos ok. 24 dB ciszej niż podkład
+let fxP={szer:0,poglos:0,brud:0}, aIn=null, fxPNode=null, fxPDsp=null, splotA=null, revA=null, latA=0;
+const poglosAGain=()=>fxP.poglos/100*POGLOS_A_MAX;
+function zrobPoglosA(c){
+  // ten sam przepis co pogłos Alicji w ustawPoglos(), tylko ze stałą wielkością
+  const p=POGLOS_A_WIELKOSC, sek=1.2+p*5.3, sr=c.sampleRate, dl=Math.floor(sr*sek), imp=c.createBuffer(2,dl,sr);
+  for(let k=0;k<2;k++){ const d=imp.getChannelData(k); let cc=0;
+    for(let i=0;i<dl;i++){ const t=i/sr, g=Math.pow(1-i/dl,2.2)*Math.exp(-t*1.1);
+      cc+=((Math.random()*2-1)-cc)*Math.max(0.04,0.55*Math.exp(-t*0.9)); d[i]=t<0.018?0:cc*g; } }
+  return imp;
+}
+function initPodkladFx(workletOk){
+  if(workletOk){
+    fxPNode=new AudioWorkletNode(ctx,'a-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],
+      channelCount:2,channelCountMode:'explicit',channelInterpretation:'discrete',processorOptions:fxP});
+    latA=new PodkladDsp(ctx.sampleRate).opoznienie();
+  }else{
+    // zapasowo (plik z dysku): to samo liczenie w ScriptProcessorze
+    fxPDsp=new PodkladDsp(ctx.sampleRate); fxPDsp.ustaw(fxP);
+    const sp=ctx.createScriptProcessor(1024,2,2);
+    sp.channelCount=2; sp.channelCountMode='explicit'; sp.channelInterpretation='discrete';
+    sp.onaudioprocess=ev=>{ const i=ev.inputBuffer, o=ev.outputBuffer;
+      fxPDsp.licz(i.getChannelData(0),i.getChannelData(1),o.getChannelData(0),o.getChannelData(1),i.length); };
+    fxPNode=sp; latA=fxPDsp.opoznienie()+1024;
+  }
+  aIn.connect(fxPNode); fxPNode.connect(mixOut);
+  splotA=ctx.createConvolver(); splotA.buffer=zrobPoglosA(ctx);
+  revA=ctx.createGain(); revA.gain.value=poglosAGain();
+  fxPNode.connect(splotA); splotA.connect(revA); revA.connect(mixOut);
+  initKorektor();
+}
+function wyslijFxP(){
+  if(fxPDsp) fxPDsp.ustaw(fxP); else if(fxPNode && fxPNode.port) fxPNode.port.postMessage(fxP);
+  if(revA) revA.gain.setTargetAtTime(poglosAGain(),ctx.currentTime,0.03);
+}
+// czy przy nagrywaniu gra coś z pary A (wtedy nagranie przesuwamy o opóźnienie FX podkładu)
+const graA=()=>!!podkladBuf || (tracks[0]&&!recCh.includes(0)) || (tracks[1]&&!recCh.includes(1));
+
+// ZAPIS: para A liczona tym samym przepisem co na żywo, wyrównana o opóźnienie Brudu
+async function miksA(sr,n){
+  if(!podkladBuf && !tracks[0] && !tracks[1]) return null;
+  const o=new OfflineAudioContext(2,n,sr), m=o.createChannelMerger(2); m.connect(o.destination);
+  const dodaj=(buf,c)=>{ const s=o.createBufferSource(); s.buffer=buf; const k=o.createGain(); k.gain.value=posToGain(faderOut[c]); s.connect(k); k.connect(m,0,c); s.start(0); };
+  if(podkladBuf){
+    if(podkladBuf.numberOfChannels<2){ dodaj(podkladBuf,0); dodaj(podkladBuf,1); }
+    else for(let c=0;c<2;c++){ const b=o.createBuffer(1,podkladBuf.length,podkladBuf.sampleRate); b.copyToChannel(podkladBuf.getChannelData(c),0); dodaj(b,c); }
+  }
+  for(let c=0;c<2;c++) if(tracks[c]) dodaj(trackBuffer(c),c);
+  const suchy=await o.startRendering();
+  const dsp=new PodkladDsp(sr); dsp.ustaw(fxP); dsp.b.gBrud=fxP.brud/100; dsp.g=fxP.szer/100;
+  const lat=dsp.opoznienie(), N=n+lat;
+  const L=new Float32Array(N), P=new Float32Array(N); L.set(suchy.getChannelData(0)); P.set(suchy.getChannelData(1));
+  const yL=new Float32Array(N), yP=new Float32Array(N), KAW=sr;   // po sekundzie, żeby strona nie zamarzła
+  for(let i=0;i<N;i+=KAW){ const k=Math.min(KAW,N-i);
+    dsp.licz(L.subarray(i,i+k),P.subarray(i,i+k),yL.subarray(i,i+k),yP.subarray(i,i+k),k);
+    postepZapisu(0.05+0.8*(i+k)/N);
+    await new Promise(r=>setTimeout(r,0)); }
+  const wy=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});
+  wy.copyToChannel(yL.subarray(lat),0); wy.copyToChannel(yP.subarray(lat),1);
+  return wy;
+}
+
+// przycisk FX pod Podkładem i trzy gałki pod ekranem
+{ const panel=document.getElementById('fxPodklad'), btn=document.getElementById('fxPodkladBtn');
+  btn.addEventListener('click',()=>{ const vis=panel.classList.toggle('vis'); btn.classList.toggle('on',vis); });
+  [{klucz:'szer',t:'Szerokość'},{klucz:'poglos',t:'Pogłos'},{klucz:'brud',t:'Brud'}].forEach(g=>{
+    const el=document.createElement('div'); el.className='knob';
+    el.innerHTML=`<span class="t">${g.t}</span><div class="kw"><div class="k"><i></i></div><span class="w"></span></div>`;
+    panel.appendChild(el);
+    const pokaz=()=>{ el.querySelector('i').style.transform=`rotate(${-135+fxP[g.klucz]*2.7}deg)`; el.querySelector('.w').textContent=fxP[g.klucz]; };
+    const ustaw=n=>{ fxP[g.klucz]=Math.round(Math.max(0,Math.min(100,n))); pokaz(); wyslijFxP(); };
+    let y0=0, v0=0, ciagnie=false;
+    el.addEventListener('pointerdown',e=>{ el.setPointerCapture(e.pointerId); ciagnie=true; y0=e.clientY; v0=fxP[g.klucz]; });
+    el.addEventListener('pointermove',e=>{ if(ciagnie) ustaw(v0+(y0-e.clientY)*(e.shiftKey?0.15:0.6)); });
+    el.addEventListener('pointerup',()=>{ ciagnie=false; });
+    el.addEventListener('dblclick',()=>ustaw(0));
+    el.addEventListener('wheel',e=>{ e.preventDefault(); ustaw(fxP[g.klucz]-Math.sign(e.deltaY)*2); },{passive:false});
+    pokaz();
+  });
+}
+
+// ===== Obraz stereo (goniometr): cały miks po korektorze, czyli to co idzie do głośników i do ZAPISU =====
+// Pionowa kreska = mono, szeroka plama = szerokie stereo. Jest widoczny cały czas.
+{ const cv=document.getElementById('gonio'), g=cv.getContext('2d');
+  let anL=null, anP=null, bL=null, bP=null;
+  function podlacz(){
+    if(anL || !ctx || !eqWy) return;
+    const sp=ctx.createChannelSplitter(2); eqWy.connect(sp);
+    anL=ctx.createAnalyser(); anP=ctx.createAnalyser(); anL.fftSize=anP.fftSize=2048;
+    sp.connect(anL,0); sp.connect(anP,1);
+    bL=new Float32Array(2048); bP=new Float32Array(2048);
+  }
+  function siatka(w,h,r,cx,cy){
+    g.strokeStyle='#3a3e4a'; g.lineWidth=1; g.beginPath();
+    g.moveTo(cx-r,cy-r); g.lineTo(cx+r,cy+r); g.moveTo(cx+r,cy-r); g.lineTo(cx-r,cy+r);   // osie L i P
+    g.moveTo(cx,cy-r); g.lineTo(cx,cy+r); g.moveTo(cx-r,cy); g.lineTo(cx+r,cy); g.stroke();
+    g.beginPath(); g.arc(cx,cy,r,0,Math.PI*2); g.stroke();
+    g.fillStyle='#8a8fa0'; g.font='10px Tahoma,sans-serif'; g.textBaseline='middle'; g.textAlign='center';
+    g.fillText('L',cx-r*0.78,cy-r*0.78-8); g.fillText('P',cx+r*0.78,cy-r*0.78-8); g.textAlign='left';
+  }
+  (function rysuj(){
+    podlacz();
+    const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+    if(w>0 && h>0){
+      if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+      g.setTransform(dpr,0,0,dpr,0,0);
+      g.fillStyle='rgba(28,31,38,0.35)'; g.fillRect(0,0,w,h);          // poprzednie punkty powoli gasną
+      const r=Math.min(w,h)/2-10, cx=w/2, cy=h/2;
+      siatka(w,h,r,cx,cy);
+      if(anL){
+        anL.getFloatTimeDomainData(bL); anP.getFloatTimeDomainData(bP);
+        const sk=r/0.8;                                                   // 0,8 (−2 dB) sięga krawędzi koła
+        g.fillStyle='rgba(120,210,255,0.55)';
+        for(let i=0;i<bL.length;i+=2){
+          const x=(bP[i]-bL[i])*0.7071*sk, y=(bL[i]+bP[i])*0.7071*sk;
+          if(x*x+y*y<1e-6) continue;
+          g.fillRect(cx+x,cy-y,1.2,1.2);
+        }
+      }
+    }
+    requestAnimationFrame(rysuj);
+  })();
+}
+
+// ===== Korektor 4-pasmowy na cały miks (pionowe suwaczki pod obrazem stereo) =====
+// Bas = półka 100 Hz, 500 Hz i 2,5 kHz = dzwony, 8 kHz = półka. Każde pasmo −12…+12 dB, środek = 0 (bez zmian).
+const EQ_PASMA=[{typ:'lowshelf',f:100,t:'100'},{typ:'peaking',f:500,q:0.9,t:'500'},{typ:'peaking',f:2500,q:0.9,t:'2,5k'},{typ:'highshelf',f:8000,t:'8k'}];
+const eqDb=[0,0,0,0];
+let eqF=[], eqWy=null;
+function zrobKorektor(c,wej){
+  const f=EQ_PASMA.map((p,k)=>{ const b=c.createBiquadFilter(); b.type=p.typ; b.frequency.value=p.f; if(p.q) b.Q.value=p.q; b.gain.value=eqDb[k]; return b; });
+  wej.connect(f[0]); for(let k=1;k<4;k++) f[k-1].connect(f[k]);
+  return f;
+}
+function initKorektor(){
+  mixOut.disconnect(ctx.destination);                 // miks idzie teraz przez korektor
+  eqF=zrobKorektor(ctx,mixOut); eqWy=eqF[3]; eqWy.connect(ctx.destination);
+}
+// ZAPIS: gotowy miks przechodzi przez taki sam korektor
+async function korektorZapis(buf){
+  if(eqDb.every(v=>v===0)) return buf;
+  const o=new OfflineAudioContext(2,buf.length,buf.sampleRate), s=o.createBufferSource(); s.buffer=buf;
+  zrobKorektor(o,s)[3].connect(o.destination); s.start(0);
+  return await o.startRendering();
+}
+{ const eqEl=document.getElementById('eq');
+  EQ_PASMA.forEach((p,k)=>{
+    const el=document.createElement('div'); el.className='eqp';
+    el.innerHTML='<div class="tor"><div class="cap"></div></div><span>'+p.t+'</span>';
+    eqEl.appendChild(el);
+    const tor=el.querySelector('.tor'), cap=el.querySelector('.cap');
+    const pokaz=()=>{ cap.style.top=`calc(4px + (100% - 8px) * ${(12-eqDb[k])/24})`; tor.title=(eqDb[k]>0?'+':'')+eqDb[k].toFixed(1)+' dB'; };
+    const ustaw=v=>{ v=Math.max(-12,Math.min(12,v)); if(Math.abs(v)<0.4) v=0; eqDb[k]=Math.round(v*2)/2; pokaz();
+      if(eqF[k]) eqF[k].gain.setTargetAtTime(eqDb[k],ctx.currentTime,0.02); };
+    const zY=y=>{ const r=tor.getBoundingClientRect(); ustaw(12-24*(y-r.top-4)/(r.height-8)); };
+    tor.addEventListener('pointerdown',e=>{ tor.setPointerCapture(e.pointerId); zY(e.clientY); });
+    tor.addEventListener('pointermove',e=>{ if(tor.hasPointerCapture(e.pointerId)) zY(e.clientY); });
+    tor.addEventListener('dblclick',()=>ustaw(0));
+    tor.addEventListener('wheel',e=>{ e.preventDefault(); ustaw(eqDb[k]+(e.deltaY<0?0.5:-0.5)); },{passive:false});
+    pokaz();
+  });
+}
+
+// ===== Wskaźnik zapisu: ile ZAPISU już policzone (0–100 %) =====
+let zapisPokaz=0;
+function postepZapisu(x){
+  const w=document.getElementById('zapisWsk'), i=w.querySelector('i'), t=w.querySelector('span');
+  clearTimeout(zapisPokaz);
+  if(x===null){                                   // koniec: 100 % zostaje chwilę, potem wskaźnik gaśnie
+    i.style.width='100%'; t.textContent='100%';
+    zapisPokaz=setTimeout(()=>{ i.style.width='0'; t.textContent=''; },2500); return; }
+  i.style.width=(x*100).toFixed(1)+'%'; t.textContent=Math.floor(x*100)+'%';
+}
+</script>
+</body>
+</html>
