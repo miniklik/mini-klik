@@ -58,7 +58,6 @@
   .knob .w{color:#f5a04a;font-family:monospace}
   #fxBtn{visibility:hidden;margin-top:4.5px;padding:2px 9px}
   #fxBtn.vis{visibility:visible}
-  #fxPodkladBtn{margin-top:4.5px;padding:2px 9px}
   #srodek{flex:none;width:244px;display:flex;flex-direction:column;gap:5px}
   #prawa{flex:1;align-self:stretch;display:flex;flex-direction:column;gap:6px}
   #gonioBox{height:208px;flex:none;position:relative}
@@ -74,14 +73,6 @@
   .eqp span{font-size:9px;color:#222;white-space:nowrap}
   #gonio{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;background:#1c1f26;border:2px solid;border-color:#6c6e7a #fff #fff #6c6e7a;box-shadow:inset 0 0 0 1px #000}
   /* pokrętła FX podkładu – pod ekranem, w jednym rzędzie */
-  #fxPodklad{display:flex;justify-content:space-around;align-items:flex-start;visibility:hidden}
-  #fxPodklad.vis{visibility:visible}
-  #fxPodklad .knob{gap:2px}
-  #fxPodklad .knob .t{color:#222}
-  #fxPodklad .kw{display:flex;align-items:center;gap:4px}
-  #fxPodklad .knob .k{width:36px;height:36px;box-shadow:0 0 0 2.5px #f08a24,0 1px 3px #000}
-  #fxPodklad .knob .k i{top:3px;height:12px;width:3px;margin-left:-1.5px;transform-origin:50% 15px}
-  #fxPodklad .knob .w{color:#b85a00;width:20px;text-align:left;font-size:11px}
   #meters{display:flex;justify-content:space-around;height:186px}
   .mt{display:flex;flex-direction:column;align-items:center;gap:3px;width:30px}
   .mt .bar{flex:1;width:13.5px;background:#0b0c10;border:1px solid #444;position:relative;cursor:pointer}
@@ -90,7 +81,7 @@
   .mt span{font-size:10px;color:#9aa}
 
   /* kanały */
-  #strips{display:grid;grid-template-columns:repeat(4,69px);column-gap:4.5px}
+  #strips{display:grid;grid-template-columns:repeat(2,69px);column-gap:4.5px}
   .link{grid-column:1/3;display:flex;flex-direction:column;align-items:center;margin-top:4.5px}
   .link .klamra{align-self:stretch;margin:0 34.5px;height:7px;border:2px solid #55576a;border-top:0}
   .link .noga{width:2px;height:6px;background:#55576a}
@@ -171,8 +162,7 @@
 
     <div id="mix">
       <div id="jacks">
-        <div class="jack"><div class="h"><i class="led" id="ledA"></i>INPUT A</div><div class="o"></div><div class="n" id="nA">—</div><select id="selA"></select></div>
-        <div class="jack"><div class="h"><i class="led" id="ledB"></i>INPUT B</div><div class="o"></div><div class="n" id="nB">—</div><select id="selB"></select></div>
+                <div class="jack"><div class="h"><i class="led" id="ledB"></i>INPUT</div><div class="o"></div><div class="n" id="nB">—</div><select id="selB"></select></div>
         <div class="jack" id="rowOut"><div class="h"><i class="led" id="ledOut"></i>OUTPUT</div><div class="o"></div><div class="n" id="nOut">domyślne</div><select id="selOut"><option value="">Wyjście: domyślne</option></select></div>
       </div>
 
@@ -191,11 +181,9 @@
           <div id="fxKnobs"></div>
         </div>
       </div></div>
-      <div id="fxPodklad"></div>
       </div>
       <div id="prawa"><div id="gonioBox"><canvas id="gonio"></canvas></div><div id="eq"></div></div>
     </div>
-    <input type="file" id="podkladFile" accept="audio/*" hidden>
   </div>
 </div>
 
@@ -274,7 +262,7 @@ const faderPos=c=>isIn(c)?faderIn[c]:faderOut[c];
 let pb=[], an=[], mixOut=null;      // głośność odtwarzania kanałów, wskaźniki odtwarzania, wyjście miksu
 let tracks=[null,null,null,null], takeStamp='';   // nagrane ślady (suche)
 let recLat=[0,0], recording=false, waitingStop=false, recCh=[], recData=[], recFrames=0, recStart=0, timer=null;
-const sel=[document.getElementById('selA'),document.getElementById('selB')];
+const sel=[document.createElement('select'),document.getElementById('selB')];   // JEDNO WEJŚCIE: nagrywa tylko INPUT (kanały wokalu 3–4); miejsce A zostaje puste, bez widoku
 const recBtn=document.getElementById('rec');
 const timeEl=document.getElementById('time');
 const strips=[], dbEls=[], meterFill=[], meterBox=[], shown=[0,0,0,0];
@@ -292,8 +280,8 @@ const ZERO_POS=5/7;
 const meters=document.getElementById('meters');
 for(let c=0;c<4;c++){
   const m=document.createElement('div'); m.className='mt';
-  m.innerHTML=`<div class="bar"><i style="background:${COLORS[c]}"></i></div><span>${c+1}</span>`;
-  meters.appendChild(m);
+  m.innerHTML=`<div class="bar"><i style="background:${COLORS[c]}"></i></div><span>${c-1}</span>`;
+  if(c>=2) meters.appendChild(m);
   const b=m.querySelector('.bar');
   b.addEventListener('click',()=>b.classList.remove('clip'));
   meterBox.push(b); meterFill.push(b.querySelector('i'));
@@ -308,10 +296,10 @@ for(let c=0;c<4;c++){
     const y=`calc(${PAD}px + (100% - ${2*PAD}px) * ${1-i/(MARKS.length-1)})`;
     scale+=`<div class="mk" style="top:${y}">${MARK_TXT[i]}</div><div class="ln" style="top:${y}"></div><div class="ln r" style="top:${y}"></div>`;
   });
-  s.innerHTML=`<div class="num">${c+1}</div>
+  s.innerHTML=`<div class="num">${c-1}</div>
     <div class="fader"><div class="slot"></div>${scale}<div class="cap" style="--c:${COLORS[c]}"></div></div>
     <div class="db"></div>`;
-  stripsEl.appendChild(s);
+  if(c>=2) stripsEl.appendChild(s);
   strips.push(s); dbEls.push(s.querySelector('.db'));
   const fader=s.querySelector('.fader');
 
@@ -326,12 +314,8 @@ for(let c=0;c<4;c++){
   showFader(c);
 }
 
-// klamra pod kanałami 1–2 z przyciskiem Podkład
-const link=document.createElement('div'); link.className='link';
-link.innerHTML='<div class="klamra"></div><div class="noga"></div><button id="podklad" class="lbtn"><b></b>Podkład</button><button id="fxPodkladBtn" class="lbtn">FX</button>';
-stripsEl.appendChild(link);
 // klamra pod kanałami 3–4 z przyciskiem Pogłos vox
-const link2=document.createElement('div'); link2.className='link'; link2.style.gridColumn='3/5';
+const link2=document.createElement('div'); link2.className='link'; link2.style.gridColumn='1/3';
 link2.innerHTML='<div class="klamra"></div><div class="noga"></div><button id="poglos" class="lbtn"><b></b>Pogłos vox</button><button id="fxBtn" class="lbtn">FX</button>';
 stripsEl.appendChild(link2);
 
@@ -513,24 +497,7 @@ function initReverb(workletOk){
   ustawPoglos(true);
 }
 
-// ===== Podkład =====
-let podkladBuf=null, podkladSrc=null;
-const podkladBtn=document.getElementById('podklad'), podkladFile=document.getElementById('podkladFile');
-podkladBtn.addEventListener('click',()=>{ if(!recording) podkladFile.click(); });
-podkladBtn.addEventListener('contextmenu',e=>{ e.preventDefault(); if(recording) return;
-  podkladBuf=null; podkladBtn.classList.remove('on'); podkladBtn.title=''; updateState();
-  dbTx('inne','readwrite',s=>s.delete('podklad')).catch(()=>{}); });
-podkladFile.addEventListener('change',async()=>{
-  const f=podkladFile.files[0]; podkladFile.value='';
-  if(!f) return;
-  try{
-    const dec=new OfflineAudioContext(2,1,ctx?ctx.sampleRate:48000);
-    podkladBuf=await dec.decodeAudioData(await f.arrayBuffer());
-    dbTx('inne','readwrite',s=>s.put({name:f.name,blob:f},'podklad')).catch(()=>{});
-    podkladBtn.classList.add('on'); podkladBtn.title=f.name; updateState();
-  }catch(e){ alert('Nie udało się wczytać pliku.'); }
-});
-
+let podkladBuf=null;   // podkładu już nie ma — zostaje puste, żeby reszta kodu działała bez zmian
 function setFader(c,p){
   p=Math.max(0,Math.min(1,p));
   if(Math.abs(p-ZERO_POS)<0.012) p=ZERO_POS; // lekki „zaczep” na 0 dB
@@ -619,7 +586,7 @@ async function init(){
   ctx=new AudioContext({latencyHint:'interactive'});
   let workletOk=false;
   try{
-    const kod=workletCode+'\n'+voxWorkletCode()+'\n'+aWorkletCode();
+    const kod=workletCode+'\n'+voxWorkletCode();
     const url=URL.createObjectURL(new Blob([kod],{type:'application/javascript'}));
     try{ await ctx.audioWorklet.addModule(url); }
     catch(e){ await ctx.audioWorklet.addModule('data:application/javascript;charset=utf-8,'+encodeURIComponent(kod)); }
@@ -640,16 +607,15 @@ async function init(){
   for(let c=0;c<4;c++){ const g=ctx.createGain(); g.connect(merger,0,c); gains.push(g); }
   // miks: 1 = lewy, 2 = prawy (podkład stereo / para stereo), 3 i 4 = środek (wokal)
   const mixM=ctx.createChannelMerger(2);
-  aIn=ctx.createChannelMerger(2);   // para A → FX podkładu
   mixOut=ctx.createGain(); mixM.connect(mixOut).connect(ctx.destination);
   for(let c=0;c<4;c++){
     const g=ctx.createGain(), a=ctx.createAnalyser(); a.fftSize=1024;
-    if(c<2) g.connect(aIn,0,c); else { g.connect(mixM,0,0); g.connect(mixM,0,1); }
+    if(c>=2){ g.connect(mixM,0,0); g.connect(mixM,0,1); }
     g.connect(a); pb.push(g); an.push(a);
   }
   for(let c=0;c<4;c++) applyGain(c);
   initReverb(workletOk);
-  initPodkladFx(workletOk);
+  initKorektor();
 
   await fillLists();
   navigator.mediaDevices.addEventListener('devicechange',fillLists);
@@ -760,7 +726,7 @@ function skroc(n){
   return n.trim()+nr;
 }
 function pokazGniazda(){
-  [[sel[0],'nA','ledA',!!devs[0]],[sel[1],'nB','ledB',!!devs[1]],[selOut,'nOut','ledOut',!!ctx]].forEach(([s,n,l,on])=>{
+  [[sel[1],'nB','ledB',!!devs[1]],[selOut,'nOut','ledOut',!!ctx]].forEach(([s,n,l,on])=>{
     const el=document.getElementById(n), o=s.selectedOptions[0];
     const jest=s.value!=='' && o;
     el.textContent=jest?skroc(o.textContent):(s===selOut?'domyślne':'—');
@@ -895,7 +861,7 @@ function startRec(){
   meta.nagrywane={sesja,ch:recCh.slice(),sr,lat:recLat.slice()}; zapiszMeta();
   playSrcs=startSources(T,recCh);
   // to co słyszysz wychodzi z opóźnieniem wyjścia – nagranie startuje tyle później
-  if(playSrcs.length) frame+=Math.round(((ctx.outputLatency||0)+(ctx.baseLatency||0))*sr)+(graA()?latA:0);   // + opóźnienie FX podkładu
+  if(playSrcs.length) frame+=Math.round(((ctx.outputLatency||0)+(ctx.baseLatency||0))*sr);
   send({cmd:'start',frame});
   sel.forEach(s=>s.disabled=true); selOut.disabled=true;
   runTimer(true);
@@ -995,17 +961,12 @@ async function zapiszMiks(){
     for(let c=0;c<4;c++) if(tracks[c]) dl=Math.max(dl,trackBuffer(c).length);
     const zFx=revOn && efekt>0 && (tracks[2]||tracks[3]);
     const ogon=zFx?Math.ceil((0.3+(splot.buffer?splot.buffer.duration:0)+(fx.echoWl>0.5?4:0))*sr):0;
-    const ogonA=(fxP.poglos>0 && splotA && splotA.buffer)?Math.ceil((0.3+splotA.buffer.duration)*sr):0;
-    const n=dl+Math.max(ogon,ogonA);
+    const n=dl+ogon;
     const off=new OfflineAudioContext(2,n,sr);
     const mix=off.createChannelMerger(2); mix.connect(off.destination);
     const dodaj=(buf,c)=>{ const s=off.createBufferSource(); s.buffer=buf; const k=off.createGain(); k.gain.value=g(c);
       s.connect(k); if(c<2) k.connect(mix,0,c); else { k.connect(mix,0,0); k.connect(mix,0,1); } s.start(0); };
-    // para A (podkład + ślady 1–2) przez FX podkładu: Brud → Szerokość, do tego delikatny pogłos
-    const aBuf=await miksA(sr,n);
-    postepZapisu(0.85);
-    if(aBuf){ const s=off.createBufferSource(); s.buffer=aBuf; s.connect(off.destination); s.start(0);
-      if(fxP.poglos>0 && splotA && splotA.buffer){ const cv=off.createConvolver(); cv.buffer=splotA.buffer; const k=off.createGain(); k.gain.value=poglosAGain(); s.connect(cv); cv.connect(k); k.connect(off.destination); } }
+    postepZapisu(0.5);
     for(let c=2;c<4;c++) if(tracks[c]) dodaj(trackBuffer(c),c);
     if(zFx){
       // echo i wysyłka do pogłosu liczone tym samym przepisem co na żywo
@@ -1087,9 +1048,10 @@ async function wyczyscDysk(){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   const m=await dbTx('inne','readonly',s=>s.get('meta')).catch(()=>null);
   if(!m){ await wyczyscDysk(); return; }
+  m.tracks[0]=m.tracks[1]=null;      // dawne ślady A (1–2) już nie istnieją
   if(m.nagrywane){                    // karta padła w trakcie nagrywania – odzyskujemy to, co zdążyło się zapisać
     const n=m.nagrywane;
-    n.ch.forEach(c=>{ m.tracks[c]={sesja:n.sesja,sr:n.sr,skip:Math.round(n.lat[c>>1]*n.sr)*3}; });
+    n.ch.filter(c=>c>=2).forEach(c=>{ m.tracks[c]={sesja:n.sesja,sr:n.sr,skip:Math.round(n.lat[c>>1]*n.sr)*3}; });
     m.nagrywane=null;
   }
   if(!m.tracks.some(Boolean) || !confirm('Przywrócić ostatnie nagranie?')){ await wyczyscDysk(); return; }
@@ -1108,14 +1070,7 @@ async function wyczyscDysk(){
   const klucze=await dbTx('kawalki','readonly',s=>s.getAllKeys()).catch(()=>null)||[];
   const zbedne=klucze.filter(k=>!(meta.tracks[k[1]] && meta.tracks[k[1]].sesja===k[0]));
   if(zbedne.length) dbTx('kawalki','readwrite',s=>{ zbedne.forEach(k=>s.delete(k)); }).catch(()=>{});
-  const p=await dbTx('inne','readonly',s=>s.get('podklad')).catch(()=>null);
-  if(p){
-    try{
-      const dec=new OfflineAudioContext(2,1,ctx?ctx.sampleRate:48000);
-      podkladBuf=await dec.decodeAudioData(await p.blob.arrayBuffer());
-      podkladBtn.classList.add('on'); podkladBtn.title=p.name;
-    }catch(e){}
-  }
+  dbTx('inne','readwrite',s=>s.delete('podklad')).catch(()=>{});   // stary podkład z dysku — sprzątamy
   updateState();
 })();
 
@@ -1158,7 +1113,7 @@ function zbierzNaZywo(){
   });
 }
 function rysujSlady(){
-  const dpr=window.devicePixelRatio||1, cw=arrC.clientWidth, ch=LINIJKA+4*WYS;
+  const dpr=window.devicePixelRatio||1, cw=arrC.clientWidth, ch=LINIJKA+2*WYS;
   if(arrC.width!==Math.round(cw*dpr)||arrC.height!==Math.round(ch*dpr)){ arrC.width=Math.round(cw*dpr); arrC.height=Math.round(ch*dpr); arrC.style.height=ch+'px'; }
   const x=arrX; x.setTransform(dpr,0,0,dpr,0,0);
   const W=Math.max(1,Math.floor(cw-GLOWA)), sr=ctx?ctx.sampleRate:48000;
@@ -1183,8 +1138,8 @@ function rysujSlady(){
     if(duzy && s>0 && px<cw-50) x.fillText(czasTxt(s),px+3,7);
   }
   // ścieżki
-  for(let c=0;c<4;c++){
-    const y=LINIJKA+c*WYS;
+  for(let c=2;c<4;c++){
+    const y=LINIJKA+(c-2)*WYS;
     x.fillStyle=c%2?'#b3b5c1':'#bec0cb'; x.fillRect(GLOWA,y,W,WYS);
     // głowa ścieżki: z prawej „1 L”, „2 P”…, z lewej para A / B z ✖ (rysowana niżej)
     const lewa=c%2===0, para=c>>1;
@@ -1195,13 +1150,13 @@ function rysujSlady(){
     if(!lewa){ x.fillRect(0,y+WYS-1,PARA,1); }
     x.fillStyle=COLORS[c]; x.fillRect(PARA+4,y+WYS/2-9,18,18);
     x.fillStyle='#000'; x.font='bold 12px Tahoma,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
-    x.fillText(c+1,PARA+13,y+WYS/2+1);
+    x.fillText(c-1,PARA+13,y+WYS/2+1);
     x.fillText(lewa?'L':'P',PARA+30,y+WYS/2+1); x.textAlign='left';
     if(lewa){
       const pY=y, pH=2*WYS, maNagr=!!(tracks[c]||tracks[c+1]);
       x.fillStyle='#55576a'; x.fillRect(PARA-1,pY,1,pH);
       x.fillStyle='#000'; x.font='bold 16px Tahoma,sans-serif'; x.textAlign='center';
-      x.fillText(para?'B':'A',PARA/2,pY+pH/2-14); x.textAlign='left';
+      x.fillText('V',PARA/2,pY+pH/2-14); x.textAlign='left';
       // ✖ – usuwa nagranie z obu ścieżek pary
       const bx=PARA/2-9, by=pY+pH/2+4;
       x.fillStyle='#e2e2e8'; x.fillRect(bx,by,18,18);
@@ -1214,11 +1169,6 @@ function rysujSlady(){
     }
     // klocki na ścieżce: podkład (1–2), nagranie, nagrywanie na żywo
     const klocki=[];
-    if(c<2 && podkladBuf){
-      const k='pk'+c+'_'+W+'_'+D;
-      if(!podkladBuf._pk||podkladBuf._pk.k!==k) podkladBuf._pk={k,p:szczytyBufora(podkladBuf,c,W,D)};
-      klocki.push({nazwa:podkladBtn.title||'Podkład',dl:podkladBuf.duration,pk:podkladBuf._pk.p});
-    }
     const kr=recording?recCh.indexOf(c):-1;
     if(kr>=0){
       const pk=new Float32Array(W), naKol=D*sr/W;
@@ -1268,7 +1218,7 @@ rysujSlady();
 function rysujLampki(){
   const dpr=window.devicePixelRatio||1; arrX.setTransform(dpr,0,0,dpr,0,0);
   for(let c=0;c<4;c++){
-    const cx=PARA+46, cy=LINIJKA+c*WYS+WYS/2, on=shown[c]>10;
+    if(c<2) continue; const cx=PARA+46, cy=LINIJKA+(c-2)*WYS+WYS/2, on=shown[c]>10;
     arrX.fillStyle='#d4d4dc'; arrX.fillRect(cx-8,cy-8,16,16);
     if(on){ arrX.shadowColor='#3f3'; arrX.shadowBlur=3; }
     arrX.fillStyle=on?'#3d3':'#7a7a84';
@@ -1286,7 +1236,7 @@ arrC.addEventListener('click',e=>{
   if(para<0) return;
   const c0=para*2;
   if(!tracks[c0] && !tracks[c0+1]) return;
-  if(!confirm('Usunąć nagranie '+(para?'B (3 L + 4 P)':'A (1 L + 2 P)')+'?')) return;
+  if(!confirm('Usunąć nagranie?')) return;
   stopPlay();
   for(const c of [c0,c0+1]){
     const stary=meta.tracks[c];
@@ -1296,365 +1246,6 @@ arrC.addEventListener('click',e=>{
   zapiszMeta();
   updateState();
 });
-
-// ===== FX podkładu (para A: podkład + ślady 1–2): Szerokość, Pogłos, Brud =====
-// Brud – silnik Brud Alicji 2 (z brud_silnik.hpp), Magia wyłączona, Pasmo/Szum/Pływanie na 0 → gałka Brud jak we wtyczce.
-// Szerokość – przepis z Disco Alicji: powyżej 200 Hz szerzej, poniżej bliżej środka; na 100 tyle co Magia w Disco.
-// Pogłos – pogłos Alicji (ten sam przepis co pogłos vox), osobny i bardzo słaby: tylko skleja całość.
-// ===== Brud Alicji 2 – silnik przeniesiony 1:1 z brud_silnik.hpp (C++) do JavaScriptu =====
-// Te same filtry, to samo zagęszczanie ×4, te same pasma, przestery i wyrównanie głośności.
-class BrudSilnik {
-  // ---------- filtr drugiego rzędu: współczynniki [b0,b1,b2,a1,a2], stan {z1,z2} ----------
-  static dolno(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
-    return [(1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; }
-  static gorno(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
-    return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; }
-  static wszech(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al;
-    return [(1 - al) / a0, -2 * c / a0, 1, -2 * c / a0, (1 - al) / a0]; }
-  static gorka(f, q, dB, sr) { const A = Math.pow(10, dB / 40), w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), c = Math.cos(w), a0 = 1 + al / A;
-    return [(1 + al * A) / a0, -2 * c / a0, (1 - al * A) / a0, -2 * c / a0, (1 - al / A) / a0]; }
-  static polkaGorna(f, dB, sr) { const A = Math.pow(10, dB / 40), w = 2 * Math.PI * f / sr, c = Math.cos(w), al = Math.sin(w) / 2 * Math.sqrt(2), s = 2 * Math.sqrt(A) * al;
-    const a0 = (A + 1) - (A - 1) * c + s;
-    return [A * ((A + 1) + (A - 1) * c + s) / a0, -2 * A * ((A - 1) + (A + 1) * c) / a0, A * ((A + 1) + (A - 1) * c - s) / a0,
-            2 * ((A - 1) - (A + 1) * c) / a0, ((A + 1) - (A - 1) * c - s) / a0]; }
-  static odwrotny(c) { return [1 / c[0], c[3] / c[0], c[4] / c[0], c[1] / c[0], c[2] / c[0]]; }
-  static F() { return { z1: 0, z2: 0 }; }
-  static k(c, s, x) { const y = c[0] * x + s.z1; s.z1 = c[1] * x - c[3] * y + s.z2; s.z2 = c[2] * x - c[4] * y; return y; }
-
-  // ---------- filtr połówkowy (zagęszczanie ×2 / rozrzedzanie ÷2) ----------
-  static polowkowy(N, tlumienie) {
-    const c = (N - 1) / 2, h = new Float64Array(c + 1), beta = 0.1102 * (tlumienie - 8.7);
-    const i0 = x => { let s = 1, t = 1; for (let k = 1; k < 60; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; };
-    let suma = 0;
-    for (let j = 0; j <= c; j++) { const n = 2 * j - c, r = n / c;
-      h[j] = 0.5 * Math.sin(Math.PI * n / 2) / (Math.PI * n / 2) * i0(beta * Math.sqrt(1 - r * r)) / i0(beta); suma += h[j]; }
-    for (let j = 0; j <= c; j++) h[j] *= 0.5 / suma;
-    return { h, c };
-  }
-  static gora2(p) { let n = 1; while (n < p.c + 2) n <<= 1; return { p, x: new Float64Array(n), poz: 0, maska: n - 1 }; }
-  static gora2krok(g, we, out, o) {
-    const m = g.maska, x = g.x; g.poz = (g.poz + 1) & m; x[g.poz] = we;
-    const c = g.p.c, h = g.p.h, poz = g.poz; let s = 0;
-    for (let j = 0; j < (c + 1) / 2; j++) s += h[j] * (x[(poz - j) & m] + x[(poz - c + j) & m]);
-    out[o] = 2 * s; out[o + 1] = x[(poz - (c - 1) / 2) & m];
-  }
-  static dol2(p) { let n = 1; while (n < p.c + 2) n <<= 1; return { p, a: new Float64Array(n), b: new Float64Array(n), poz: 0, maska: n - 1 }; }
-  static dol2krok(d, va, vb) {
-    const m = d.maska; d.poz = (d.poz + 1) & m; d.a[d.poz] = va; d.b[d.poz] = vb;
-    const c = d.p.c, h = d.p.h, b = d.b, poz = d.poz; let s = 0;
-    for (let j = 0; j < (c + 1) / 2; j++) s += h[j] * (b[(poz - j) & m] + b[(poz - c + j) & m]);
-    return s + 0.5 * d.a[(poz - (c - 1) / 2) & m];
-  }
-
-  // ---------- kształty przesteru ----------
-  static tasma(x) { return Math.tanh(x); }
-  static lampa(x) { const tb = Math.tanh(0.2), n = 1 / (1 - tb * tb); return (Math.tanh(x + 0.2) - tb) * n; }
-  static tasmaWspolna(x) { const tb = Math.tanh(0.12), n = 1 / (1 - tb * tb); return (Math.tanh(x + 0.12) - tb) * n; }
-  static sufit(x) { const a = Math.abs(x); if (a <= 0.78) return x; const y = 0.78 + 0.19 * Math.tanh((a - 0.78) / 0.19); return x < 0 ? -y : y; }
-
-  // ---------- wyrównanie głośności (tabela) ----------
-  static wyrownanie(f) {
-    const N = 128, maxT = 2.0, t = new Float64Array(N + 1);
-    for (let i = 0; i <= N; i++) { const T = maxT * i / N; if (i === 0) { t[i] = 1; continue; }
-      let m = 0, m2 = 0, w = 0;
-      for (let k = -400; k <= 400; k++) { const n = k * 0.0125, g = Math.exp(-n * n / 2), y = f(T * n); m += g * y; m2 += g * y * y; w += g; }
-      m /= w; m2 /= w; t[i] = T / Math.sqrt(m2 - m * m); }
-    return { t, N, maxT };
-  }
-  static ile(w, T) { const p = Math.min(T, w.maxT) / w.maxT * w.N, i = Math.min(Math.floor(p), w.N - 1); return w.t[i] + (w.t[i + 1] - w.t[i]) * (p - i); }
-
-  // ---------- słuchacz głośności pasma ----------
-  static sluchacz(sr) { return { krotka: 0, obw: 0.01, kKr: 1 - Math.exp(-1 / (0.05 * sr)), kAtak: 1 - Math.exp(-1 / (0.15 * sr)), opad: Math.pow(10, -1.5 / 10 / sr) }; }
-  static slKrok(s, moc) {
-    s.krotka += (moc - s.krotka) * s.kKr;
-    if (s.krotka > s.obw) s.obw += (s.krotka - s.obw) * s.kAtak;
-    else if (s.krotka > 1e-6) s.obw *= s.opad;
-    if (s.obw < 1e-4) s.obw = 1e-4;
-    return s.obw;
-  }
-  static losowy(z) { return { s: z >>> 0 }; }
-  static losKrok(l) { let s = l.s; s = (s ^ (s << 13)) >>> 0; s = (s ^ (s >>> 17)) >>> 0; s = (s ^ (s << 5)) >>> 0; l.s = s; return (s | 0) / 2147483648; }
-
-  constructor(sr) {
-    const B = BrudSilnik;
-    this.u = { brud: 0, pasmo: 0, szum: 0, plywanie: 0, suchy: false, magia: false };
-    this.wLampa = B.wyrownanie(B.lampa); this.wTasma = B.wyrownanie(B.tasma); this.wWspolna = B.wyrownanie(B.tasmaWspolna);
-    this.polA = B.polowkowy(131, 96); this.polB = B.polowkowy(23, 96);
-    this.F1 = 160; this.F2 = 3200; this.KAL = 0.75;
-    this.A1 = 0.0030 / (2 * Math.PI * 0.55); this.A2 = 0.0012 / (2 * Math.PI * 0.21); this.A3 = 0.0006 / (2 * Math.PI * 6.7);
-    this.SZUM_KAL = 1.33; this.POMPA_MAGII = 0.5; this.ODDANIE = 1.15;
-    this.przygotuj(sr);
-  }
-  opoznienie() { return this.opozn; }
-
-  przygotuj(czest) {
-    const B = BrudSilnik, sr = czest; this.sr = sr; const sr4 = this.sr4 = 4 * sr;
-    const bazaT = 4 * Math.round(0.003 * sr) + 1;
-    this.tasmaBaza = bazaT; this.opozn = Math.trunc((4 * this.polA.c + 2 * this.polB.c - 3 + bazaT) / 4);
-    let n = 1; while (n < bazaT + Math.trunc(0.003 * sr4) + 8) n <<= 1;
-    this.kan = [0, 1].map(k => ({
-      gA: B.gora2(this.polA), gB: B.gora2(this.polB), dB_: B.dol2(this.polB), dA: B.dol2(this.polA),
-      tasmaBuf: new Float64Array(n), tPoz: 0, tMaska: n - 1,
-      lp1a: B.F(), lp1b: B.F(), hp1a: B.F(), hp1b: B.F(), ap2: B.F(), lp2a: B.F(), lp2b: B.F(), hp2a: B.F(), hp2b: B.F(),
-      pre: B.F(), de: B.F(), pHp: B.F(), pLp: B.F(), pGorka: B.F(), bDol: B.F(), bObec: B.F(), pokHp: B.F(), pokLp: B.F(),
-      dcX: 0, dcY: 0, szumLp: 0, dc2X: 0, dc2Y: 0,
-      pok: null, rozm: null, pPoz: 0, pMaska: 0, rPoz: 0, odb: [0, 0, 0, 0, 0],
-      los: B.losowy(k ? 0x9E3779B9 : 0x1234567),
-      such: new Float32Array(Math.max(1, this.opozn)), sPoz: 0 }));
-    const ODB_MS = [[7.3, 12.1, 18.7, 25.3, 31.9], [8.9, 13.7, 20.3, 27.1, 34.3]], ROZM_MS = [4.1, 5.3];
-    let np = 1; while (np < Math.trunc(0.04 * sr) + 8) np <<= 1;
-    for (let k = 0; k < 2; k++) { const K = this.kan[k]; K.pok = new Float64Array(np); K.pMaska = np - 1; K.pPoz = 0;
-      for (let j = 0; j < 5; j++) K.odb[j] = Math.round(ODB_MS[k][j] * 0.001 * sr);
-      K.rozm = new Float64Array(Math.round(ROZM_MS[k] * 0.001 * sr)); K.rPoz = 0; }
-    this.cPokHp = B.gorno(250, Math.SQRT1_2, sr); this.cPokLp = B.dolno(5000, Math.SQRT1_2, sr);
-    this.sWe = B.sluchacz(sr); this.kMoc = 1 - Math.exp(-1 / (0.005 * sr)); this.kAtak = 1 - Math.exp(-1 / (0.010 * sr)); this.kPowrot = 1 - Math.exp(-1 / (0.220 * sr));
-    this.kDet = 1 - Math.exp(-2 * Math.PI * 150 / sr); this.detZ = 0; this.kSred = 1 - Math.exp(-1 / (1.5 * sr));
-    this.moc = 0; this.sciszenie = 0; this.srednie = 0;
-    const q = Math.SQRT1_2;
-    this.cLp1 = B.dolno(this.F1, q, sr4); this.cHp1 = B.gorno(this.F1, q, sr4);
-    this.cLp2 = B.dolno(this.F2, q, sr4); this.cHp2 = B.gorno(this.F2, q, sr4); this.cAp2 = B.wszech(this.F2, q, sr4);
-    this.cPre = B.polkaGorna(4000, 6, sr4); this.cDe = B.odwrotny(this.cPre);
-    this.dcR = Math.exp(-2 * Math.PI * 5 / sr4); this.dcR2 = Math.exp(-2 * Math.PI * 2 / sr4);
-    this.gMagia = this.u.magia ? 1 : 0; this.gPompa = this.POMPA_MAGII * this.gMagia;
-    this.szumK = 1 - Math.exp(-2 * Math.PI * 1500 / sr4);
-    this.sDol = B.sluchacz(sr4); this.sSrodek = B.sluchacz(sr4); this.sGora = B.sluchacz(sr4); this.sCalosc = B.sluchacz(sr4);
-    this.faza1 = this.faza2 = this.faza3 = 0; this.obecnosc = 0; this.bramka = 0; this.suchyMix = this.u.suchy ? 1 : 0;
-    this.gBrud = this.u.brud / 100; this.gPasmo = this.u.pasmo / 100; this.gSzum = this.u.szum / 100; this.gPlyw = this.u.plywanie / 100;
-    this.a = [new Float64Array(4), new Float64Array(4)]; this.p2 = new Float64Array(2);
-    this.dol = new Float64Array(2); this.sro = new Float64Array(2); this.gor = new Float64Array(2); this.suma = new Float64Array(2); this.x2 = new Float64Array(2);
-    this.przelicz();
-  }
-
-  graj(weL, weP, wyL, wyP, ile) {
-    const B = BrudSilnik, u = this.u, sr = this.sr;
-    let i = 0;
-    while (i < ile) {
-      const kawalek = Math.min(32, ile - i);
-      const k = 1 - Math.exp(-kawalek / (0.03 * sr));
-      this.gBrud += (u.brud / 100 - this.gBrud) * k; this.gPasmo += (u.pasmo / 100 - this.gPasmo) * k; this.gSzum += (u.szum / 100 - this.gSzum) * k;
-      this.gPlyw += (u.plywanie / 100 - this.gPlyw) * k; this.gMagia += ((u.magia ? 1 : 0) - this.gMagia) * k;
-      if (Math.abs((u.magia ? 1 : 0) - this.gMagia) < 1e-5) this.gMagia = u.magia ? 1 : 0;
-      this.gPompa = this.POMPA_MAGII * this.gMagia;
-      if (Math.abs(u.brud / 100 - this.gBrud) < 1e-5) this.gBrud = u.brud / 100;
-      if (Math.abs(u.pasmo / 100 - this.gPasmo) < 1e-5) this.gPasmo = u.pasmo / 100;
-      if (Math.abs(u.szum / 100 - this.gSzum) < 1e-5) this.gSzum = u.szum / 100;
-      if (Math.abs(u.plywanie / 100 - this.gPlyw) < 1e-5) this.gPlyw = u.plywanie / 100;
-      this.przelicz();
-      const suchyCel = u.suchy ? 1 : 0, kS = 1 - Math.exp(-1 / (0.01 * sr));
-      for (let j = 0; j < kawalek; j++, i++) {
-        let xl = weL[i], xp = weP[i];
-        if (xl * xl + xp * xp > 1e-9) this.obecnosc = Math.trunc(sr); else if (this.obecnosc > 0) this.obecnosc--;
-        this.bramka += ((this.obecnosc > 0 ? 1 : 0) - this.bramka) * this.kBramka;
-        // mały pokój
-        if (this.pokojGl > 0) {
-          const zr = [0.75 * xl + 0.25 * xp, 0.25 * xl + 0.75 * xp], od = [0, 0], SILA = [0.9, -0.75, 0.6, -0.5, 0.4];
-          for (let c = 0; c < 2; c++) { const K = this.kan[c];
-            K.pPoz = (K.pPoz + 1) & K.pMaska; K.pok[K.pPoz] = B.k(this.cPokLp, K.pokLp, B.k(this.cPokHp, K.pokHp, zr[c]));
-            let sm = 0; for (let q = 0; q < 5; q++) sm += SILA[q] * K.pok[(K.pPoz - K.odb[q]) & K.pMaska];
-            const st = K.rozm[K.rPoz], wy = st - 0.5 * sm; K.rozm[K.rPoz] = sm + 0.5 * wy; K.rPoz = (K.rPoz + 1) % K.rozm.length;
-            od[c] = wy; }
-          xl += this.pokojGl * od[0]; xp += this.pokojGl * od[1];
-        }
-        // Pompa
-        { const pCale = 0.5 * (xl * xl + xp * xp); this.detZ += (0.5 * (xl + xp) - this.detZ) * this.kDet;
-          const p2 = pCale + 3 * this.detZ * this.detZ; this.moc += (p2 - this.moc) * this.kMoc;
-          const obwDb = 10 * Math.log10(B.slKrok(this.sWe, pCale));
-          const nad = 10 * Math.log10(this.moc + 1e-12) - (obwDb + 3 - 13 * this.gPompa), ile_ = nad <= -3 ? 0 : nad < 3 ? (nad + 3) * (nad + 3) / 12 : nad;
-          const cel = -ile_ * (1 - 1 / (1 + 9 * this.gPompa));
-          this.sciszenie += (cel - this.sciszenie) * (cel < this.sciszenie ? this.kAtak : this.kPowrot);
-          if (this.moc > 1e-6 || this.gPompa <= 0) this.srednie += (this.sciszenie - this.srednie) * this.kSred;
-          const g = Math.pow(10, (this.sciszenie - this.ODDANIE * this.srednie) / 20); xl *= g; xp *= g; }
-        const a = this.a, p2 = this.p2, K0 = this.kan[0], K1 = this.kan[1];
-        B.gora2krok(K0.gA, xl, p2, 0); B.gora2krok(K0.gB, p2[0], a[0], 0); B.gora2krok(K0.gB, p2[1], a[0], 2);
-        B.gora2krok(K1.gA, xp, p2, 0); B.gora2krok(K1.gB, p2[0], a[1], 0); B.gora2krok(K1.gB, p2[1], a[1], 2);
-        for (let n = 0; n < 4; n++) { this.gesto(a[0][n], a[1][n]); a[0][n] = this.x2[0]; a[1][n] = this.x2[1]; }
-        const l0 = B.dol2krok(K0.dB_, a[0][0], a[0][1]), l1 = B.dol2krok(K0.dB_, a[0][2], a[0][3]), yl = B.dol2krok(K0.dA, l0, l1);
-        const r0 = B.dol2krok(K1.dB_, a[1][0], a[1][1]), r1 = B.dol2krok(K1.dB_, a[1][2], a[1][3]), yp = B.dol2krok(K1.dA, r0, r1);
-        const sl = K0.such[K0.sPoz], sp = K1.such[K1.sPoz]; K0.such[K0.sPoz] = weL[i]; K1.such[K1.sPoz] = weP[i];
-        K0.sPoz = (K0.sPoz + 1) % K0.such.length; K1.sPoz = K0.sPoz;
-        this.suchyMix += (suchyCel - this.suchyMix) * kS;
-        wyL[i] = yl + (sl - yl) * this.suchyMix; wyP[i] = yp + (sp - yp) * this.suchyMix;
-      }
-    }
-  }
-
-  // jeden krok w gęstym (×4) tempie, oba kanały naraz → wynik w this.x2
-  gesto(l, p) {
-    const B = BrudSilnik, x0 = l, x1 = p, sr4 = this.sr4;
-    let opT = this.tasmaBaza;
-    if (this.plywGl > 0) {
-      const P2 = 2 * Math.PI;
-      this.faza1 += this.d1; if (this.faza1 > P2) this.faza1 -= P2; this.faza2 += this.d2; if (this.faza2 > P2) this.faza2 -= P2; this.faza3 += this.d3; if (this.faza3 > P2) this.faza3 -= P2;
-      opT += this.plywGl * (this.A1 * Math.sin(this.faza1) + this.A2 * Math.sin(this.faza2 + 1.3) + this.A3 * Math.sin(this.faza3)) * sr4;
-    }
-    const cale = Math.trunc(opT), fr = opT - cale, dol = this.dol, sro = this.sro, gor = this.gor;
-    for (let k = 0; k < 2; k++) { const K = this.kan[k], m = K.tMaska, tb = K.tasmaBuf;
-      K.tPoz = (K.tPoz + 1) & m; tb[K.tPoz] = k ? x1 : x0;
-      let v;
-      if (fr === 0) v = tb[(K.tPoz - cale) & m];
-      else { const y0 = tb[(K.tPoz - cale + 1) & m], y1 = tb[(K.tPoz - cale) & m], y2 = tb[(K.tPoz - cale - 1) & m], y3 = tb[(K.tPoz - cale - 2) & m], d = fr;
-        const c0 = -(d) * (d - 1) * (d - 2) / 6, c1 = (d + 1) * (d - 1) * (d - 2) / 2, c2 = -(d + 1) * d * (d - 2) / 2, c3 = (d + 1) * d * (d - 1) / 6;
-        v = c0 * y0 + c1 * y1 + c2 * y2 + c3 * y3; }
-      const d1_ = B.k(this.cLp1, K.lp1b, B.k(this.cLp1, K.lp1a, v)), reszta = B.k(this.cHp1, K.hp1b, B.k(this.cHp1, K.hp1a, v));
-      dol[k] = B.k(this.cAp2, K.ap2, d1_);
-      sro[k] = B.k(this.cLp2, K.lp2b, B.k(this.cLp2, K.lp2a, reszta));
-      gor[k] = B.k(this.cHp2, K.hp2b, B.k(this.cHp2, K.hp2a, reszta));
-    }
-    const oD = Math.sqrt(B.slKrok(this.sDol, 0.5 * (dol[0] * dol[0] + dol[1] * dol[1])));
-    const oS = Math.sqrt(B.slKrok(this.sSrodek, 0.5 * (sro[0] * sro[0] + sro[1] * sro[1])));
-    const oG = Math.sqrt(B.slKrok(this.sGora, 0.5 * (gor[0] * gor[0] + gor[1] * gor[1])));
-    const suma = this.suma;
-    for (let k = 0; k < 2; k++) { const K = this.kan[k];
-      let d = dol[k], s = sro[k], g = gor[k];
-      if (this.tD > 1e-4) { const w = this.tD / oD; d = B.tasma(d * w) / w * this.mD; }
-      if (this.tS > 1e-4) { const w = this.tS / oS; s = B.lampa(s * w) / w * this.mS; }
-      if (this.tG > 1e-4) { const w = this.tG / oG; g = B.tasma(g * w) / w * this.mG; }
-      const sy = s - K.dcX + this.dcR * K.dcY; K.dcX = s; K.dcY = sy;
-      suma[k] = B.k(this.cPre, K.pre, d + sy + g);
-    }
-    const oC = Math.sqrt(B.slKrok(this.sCalosc, 0.5 * (suma[0] * suma[0] + suma[1] * suma[1])));
-    for (let k = 0; k < 2; k++) { const K = this.kan[k];
-      let y = suma[k];
-      if (this.tC > 1e-4) { const w = this.tC / oC; y = (Math.tanh(y * w + this.wspB) - this.wspTb) * this.wspN / w * this.mC; }
-      y = B.k(this.cDe, K.de, y);
-      { const yy = y - K.dc2X + this.dcR2 * K.dc2Y; K.dc2X = y; K.dc2Y = yy; y = yy; }
-      if (this.barwaWl) y = B.k(this.cObec, K.bObec, B.k(this.cDol, K.bDol, y));
-      if (this.szumGl > 0) { const n = B.losKrok(K.los) + B.losKrok(K.los); K.szumLp += (n - K.szumLp) * this.szumK; y += (n - 0.85 * K.szumLp) * this.szumGl * this.bramka; }
-      if (this.pasmoWl) y = B.k(this.cGorka, K.pGorka, B.k(this.cPasLp, K.pLp, B.k(this.cPasHp, K.pHp, y)));
-      if (this.sufitIle > 0) y += this.sufitIle * (B.sufit(y) - y);
-      this.x2[k] = y;
-    }
-  }
-
-  przelicz() {
-    const B = BrudSilnik, M = this.gMagia, b = Math.pow(this.gBrud, 1.7 - 0.4 * M), sr4 = this.sr4, KAL = this.KAL;
-    this.tD = (0.5 - 0.1 * M) * b; this.tS = (1.1 - 0.3 * M) * b; this.tG = (0.45 - 0.1 * M) * b; this.tC = (0.4 + 0.6 * M) * b;
-    this.mD = B.ile(this.wTasma, this.tD * KAL); this.mS = B.ile(this.wLampa, this.tS * KAL); this.mG = B.ile(this.wTasma, this.tG * KAL);
-    this.mC = B.ile(this.wTasma, this.tC * KAL) + (B.ile(this.wWspolna, this.tC * KAL) - B.ile(this.wTasma, this.tC * KAL)) * M;
-    this.wspB = 0.12 * M; this.wspTb = Math.tanh(this.wspB); this.wspN = 1 / (1 - this.wspTb * this.wspTb);
-    this.barwaWl = this.gBrud > 0 && M > 0; this.sufitIle = M;
-    if (this.barwaWl) { this.cDol = B.gorka(80, 0.8, 3 * this.gBrud * M, sr4); this.cObec = B.gorka(2800, 0.7, 2 * this.gBrud * M, sr4); }
-    this.pokojGl = 0.2 * this.gBrud * M;
-    this.pasmoWl = this.gPasmo > 0;
-    if (this.pasmoWl) { const q = Math.SQRT1_2;
-      this.cPasHp = B.gorno(15 * Math.pow(6, this.gPasmo), q, sr4);
-      this.cPasLp = B.dolno(40000 * Math.pow(0.15, this.gPasmo), q, sr4);
-      this.cGorka = B.gorka(1800, 0.6, 3 * this.gPasmo, sr4); }
-    this.plywGl = this.gPlyw > 0 ? Math.pow(this.gPlyw, 1.3) : 0;
-    this.d1 = 2 * Math.PI * 0.55 / sr4; this.d2 = 2 * Math.PI * 0.21 / sr4; this.d3 = 2 * Math.PI * 6.7 / sr4;
-    this.szumGl = this.gSzum > 0 ? Math.pow(10, (-72 + 34 * this.gSzum) / 20) * Math.min(1, this.gSzum / 0.05) * Math.sqrt(sr4 / 40000) * this.SZUM_KAL : 0;
-    this.kBramka = 1 - Math.exp(-1 / (0.15 * this.sr));
-  }
-}
-
-class PodkladDsp {
-  constructor(sr){ this.b=new BrudSilnik(sr); this.kSz=1-Math.exp(-2*Math.PI*200/sr); this.sLo=0; this.g=0; this.cel=0; this.kG=1-Math.exp(-1/(0.03*sr)); }
-  ustaw(p){ this.b.u.brud=p.brud; this.cel=p.szer/100; }
-  opoznienie(){ return this.b.opoznienie(); }
-  licz(weL,weP,wyL,wyP,ile){
-    this.b.graj(weL,weP,wyL,wyP,ile);
-    for(let i=0;i<ile;i++){
-      this.g+=(this.cel-this.g)*this.kG;
-      const m=0.5*(wyL[i]+wyP[i]); let s=0.5*(wyL[i]-wyP[i]);
-      this.sLo+=(s-this.sLo)*this.kSz; const lo=this.sLo, hi=s-lo;
-      s+=this.g*(0.4*hi-0.5*lo); wyL[i]=m+s; wyP[i]=m-s;
-    }
-  }
-}
-function aWorkletCode(){ return `${BrudSilnik}\n${PodkladDsp}
-class AFx extends AudioWorkletProcessor{
-  constructor(o){ super(); this.d=new PodkladDsp(sampleRate); this.d.ustaw(o.processorOptions); this.z=new Float32Array(128); this.port.onmessage=e=>this.d.ustaw(e.data); }
-  process(we,wy){
-    const i=we[0]||[], o=wy[0], n=o[0].length;
-    if(this.z.length<n) this.z=new Float32Array(n);
-    const L=i[0]||this.z, P=i[1]||L;
-    this.d.licz(L,P,o[0],o[1],n);
-    return true;
-  }
-}
-registerProcessor('a-fx',AFx);`; }
-
-const POGLOS_A_WIELKOSC=0.25;   // wielkość pogłosu podkładu (jak gałka Wielkość 25) – stała
-const POGLOS_A_MAX=0.086;   // gałka Pogłos na 100 – dobrane pomiarem: pogłos ok. 24 dB ciszej niż podkład
-let fxP={szer:0,poglos:0,brud:0}, aIn=null, fxPNode=null, fxPDsp=null, splotA=null, revA=null, latA=0;
-const poglosAGain=()=>fxP.poglos/100*POGLOS_A_MAX;
-function zrobPoglosA(c){
-  // ten sam przepis co pogłos Alicji w ustawPoglos(), tylko ze stałą wielkością
-  const p=POGLOS_A_WIELKOSC, sek=1.2+p*5.3, sr=c.sampleRate, dl=Math.floor(sr*sek), imp=c.createBuffer(2,dl,sr);
-  for(let k=0;k<2;k++){ const d=imp.getChannelData(k); let cc=0;
-    for(let i=0;i<dl;i++){ const t=i/sr, g=Math.pow(1-i/dl,2.2)*Math.exp(-t*1.1);
-      cc+=((Math.random()*2-1)-cc)*Math.max(0.04,0.55*Math.exp(-t*0.9)); d[i]=t<0.018?0:cc*g; } }
-  return imp;
-}
-function initPodkladFx(workletOk){
-  if(workletOk){
-    fxPNode=new AudioWorkletNode(ctx,'a-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],
-      channelCount:2,channelCountMode:'explicit',channelInterpretation:'discrete',processorOptions:fxP});
-    latA=new PodkladDsp(ctx.sampleRate).opoznienie();
-  }else{
-    // zapasowo (plik z dysku): to samo liczenie w ScriptProcessorze
-    fxPDsp=new PodkladDsp(ctx.sampleRate); fxPDsp.ustaw(fxP);
-    const sp=ctx.createScriptProcessor(1024,2,2);
-    sp.channelCount=2; sp.channelCountMode='explicit'; sp.channelInterpretation='discrete';
-    sp.onaudioprocess=ev=>{ const i=ev.inputBuffer, o=ev.outputBuffer;
-      fxPDsp.licz(i.getChannelData(0),i.getChannelData(1),o.getChannelData(0),o.getChannelData(1),i.length); };
-    fxPNode=sp; latA=fxPDsp.opoznienie()+1024;
-  }
-  aIn.connect(fxPNode); fxPNode.connect(mixOut);
-  splotA=ctx.createConvolver(); splotA.buffer=zrobPoglosA(ctx);
-  revA=ctx.createGain(); revA.gain.value=poglosAGain();
-  fxPNode.connect(splotA); splotA.connect(revA); revA.connect(mixOut);
-  initKorektor();
-}
-function wyslijFxP(){
-  if(fxPDsp) fxPDsp.ustaw(fxP); else if(fxPNode && fxPNode.port) fxPNode.port.postMessage(fxP);
-  if(revA) revA.gain.setTargetAtTime(poglosAGain(),ctx.currentTime,0.03);
-}
-// czy przy nagrywaniu gra coś z pary A (wtedy nagranie przesuwamy o opóźnienie FX podkładu)
-const graA=()=>!!podkladBuf || (tracks[0]&&!recCh.includes(0)) || (tracks[1]&&!recCh.includes(1));
-
-// ZAPIS: para A liczona tym samym przepisem co na żywo, wyrównana o opóźnienie Brudu
-async function miksA(sr,n){
-  if(!podkladBuf && !tracks[0] && !tracks[1]) return null;
-  const o=new OfflineAudioContext(2,n,sr), m=o.createChannelMerger(2); m.connect(o.destination);
-  const dodaj=(buf,c)=>{ const s=o.createBufferSource(); s.buffer=buf; const k=o.createGain(); k.gain.value=posToGain(faderOut[c]); s.connect(k); k.connect(m,0,c); s.start(0); };
-  if(podkladBuf){
-    if(podkladBuf.numberOfChannels<2){ dodaj(podkladBuf,0); dodaj(podkladBuf,1); }
-    else for(let c=0;c<2;c++){ const b=o.createBuffer(1,podkladBuf.length,podkladBuf.sampleRate); b.copyToChannel(podkladBuf.getChannelData(c),0); dodaj(b,c); }
-  }
-  for(let c=0;c<2;c++) if(tracks[c]) dodaj(trackBuffer(c),c);
-  const suchy=await o.startRendering();
-  const dsp=new PodkladDsp(sr); dsp.ustaw(fxP); dsp.b.gBrud=fxP.brud/100; dsp.g=fxP.szer/100;
-  const lat=dsp.opoznienie(), N=n+lat;
-  const L=new Float32Array(N), P=new Float32Array(N); L.set(suchy.getChannelData(0)); P.set(suchy.getChannelData(1));
-  const yL=new Float32Array(N), yP=new Float32Array(N), KAW=sr;   // po sekundzie, żeby strona nie zamarzła
-  for(let i=0;i<N;i+=KAW){ const k=Math.min(KAW,N-i);
-    dsp.licz(L.subarray(i,i+k),P.subarray(i,i+k),yL.subarray(i,i+k),yP.subarray(i,i+k),k);
-    postepZapisu(0.05+0.8*(i+k)/N);
-    await new Promise(r=>setTimeout(r,0)); }
-  const wy=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});
-  wy.copyToChannel(yL.subarray(lat),0); wy.copyToChannel(yP.subarray(lat),1);
-  return wy;
-}
-
-// przycisk FX pod Podkładem i trzy gałki pod ekranem
-{ const panel=document.getElementById('fxPodklad'), btn=document.getElementById('fxPodkladBtn');
-  btn.addEventListener('click',()=>{ const vis=panel.classList.toggle('vis'); btn.classList.toggle('on',vis); });
-  [{klucz:'szer',t:'Szerokość'},{klucz:'poglos',t:'Pogłos'},{klucz:'brud',t:'Brud'}].forEach(g=>{
-    const el=document.createElement('div'); el.className='knob';
-    el.innerHTML=`<span class="t">${g.t}</span><div class="kw"><div class="k"><i></i></div><span class="w"></span></div>`;
-    panel.appendChild(el);
-    const pokaz=()=>{ el.querySelector('i').style.transform=`rotate(${-135+fxP[g.klucz]*2.7}deg)`; el.querySelector('.w').textContent=fxP[g.klucz]; };
-    const ustaw=n=>{ fxP[g.klucz]=Math.round(Math.max(0,Math.min(100,n))); pokaz(); wyslijFxP(); };
-    let y0=0, v0=0, ciagnie=false;
-    el.addEventListener('pointerdown',e=>{ el.setPointerCapture(e.pointerId); ciagnie=true; y0=e.clientY; v0=fxP[g.klucz]; });
-    el.addEventListener('pointermove',e=>{ if(ciagnie) ustaw(v0+(y0-e.clientY)*(e.shiftKey?0.15:0.6)); });
-    el.addEventListener('pointerup',()=>{ ciagnie=false; });
-    el.addEventListener('dblclick',()=>ustaw(0));
-    el.addEventListener('wheel',e=>{ e.preventDefault(); ustaw(fxP[g.klucz]-Math.sign(e.deltaY)*2); },{passive:false});
-    pokaz();
-  });
-}
 
 // ===== Obraz stereo (goniometr): cały miks po korektorze, czyli to co idzie do głośników i do ZAPISU =====
 // Pionowa kreska = mono, szeroka plama = szerokie stereo. Jest widoczny cały czas.
