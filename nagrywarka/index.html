@@ -177,6 +177,8 @@ svg.ic{width:18px;height:18px;flex:none;display:block}
 .cards-row.drop-end::after{content:"";flex:none;width:5px;border-radius:4px;background:var(--amber);align-self:stretch}
 .cover{height:112px;position:relative;display:flex;align-items:center;justify-content:center;flex:none}
 .cover .yt{position:absolute;top:9px;left:9px;display:flex;align-items:center;gap:5px;background:rgba(20,8,4,.72);color:#fff;font-size:10.5px;font-weight:700;padding:3.5px 9px;border-radius:7px}
+.cover.playing{background:#000}
+.cover.playing iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .cover .yt svg{width:13px;height:13px;color:#ff4b3e}
 .play-c{width:46px;height:46px;border-radius:50%;background:rgba(255,252,245,.92);display:flex;align-items:center;justify-content:center;color:var(--coffee);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .cbody{padding:12px 14px 13px;display:flex;flex-direction:column;gap:5px;flex:1}
@@ -322,7 +324,7 @@ svg.ic{width:18px;height:18px;flex:none;display:block}
 .gifts-head{cursor:pointer}
 .mail-tabs{display:none;gap:7px;margin-left:8px}
 .gifts.open .mail-tabs{display:flex}
-.mtab{font-family:var(--sans);padding:5px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+.mtab{white-space:nowrap;font-family:var(--sans);padding:5px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:12.5px;font-weight:600;color:var(--ink-soft)}
 .mtab.on{background:var(--magenta);border-color:var(--magenta);color:#fff}
 .lock-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#6b7785;background:#fff;border:1.5px solid #d5dbe1;border-radius:999px;padding:4px 10px}
 .mi.sub{margin-left:18px;width:calc(100% - 18px);font-size:13.5px}
@@ -373,7 +375,8 @@ svg.ic{width:18px;height:18px;flex:none;display:block}
   .person .avatar{width:44px;height:44px;font-size:18px}
   .person .who{width:100%;text-align:center}
   .person .nm{font-size:11.5px;font-weight:600}
-  .person .env,.person .badge{position:absolute;top:0;right:4px;transform:scale(.8);transform-origin:top right}
+  .person .env{display:none}
+  .person .badge{position:absolute;top:0;right:4px;transform:scale(.8);transform-origin:top right}
   #main{padding:10px 10px 40px}
   .phead{padding:12px 14px;gap:8px 12px;border-radius:16px;flex-wrap:wrap;align-items:flex-start}
   .pinfo{flex:1 1 0}
@@ -388,11 +391,13 @@ svg.ic{width:18px;height:18px;flex:none;display:block}
   .vis-btn .vl,.lock-badge .vl{display:none}
   .lock-badge{padding:4px 6px}
   .pdesc{font-size:13px;margin-top:3px;min-height:0}
-  .ptags{gap:5px;margin-top:6px;flex-wrap:nowrap;overflow-x:auto}
-  .ptags.owner{margin-top:4px}
+  .ptags,.ptags.owner{gap:5px;margin:8px 0 0 calc(-1 * var(--pav-off,66px));flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .ptags::-webkit-scrollbar{display:none}
   .ptag{font-size:11px;padding:2px 9px;white-space:nowrap}
   .gifts{margin-top:12px;padding:4px 10px;border-radius:12px}
   .gifts-head{font-size:15px;gap:8px;padding:4px 0}
+  .mail-tabs{gap:5px;margin-left:4px}
+  .mtab{font-size:11.5px;padding:3px 10px;border-width:1px}
   .shelf{margin-top:12px;padding:10px 8px 8px;border-radius:16px}
   .shelf-head{gap:7px;margin-bottom:8px}
   .shelf-head .grip{display:none}
@@ -718,6 +723,16 @@ function closeMenus(except){
  closePopup();
 }
 
+/* ═══════════ telefon: film gra w miniaturce na półce ═══════════ */
+let thumbPlaying=null;
+function playInThumb(cv,c){
+ if(thumbPlaying&&thumbPlaying.el===cv)return;
+ if(thumbPlaying&&thumbPlaying.el.isConnected){thumbPlaying.el.innerHTML=thumbPlaying.html;thumbPlaying.el.classList.remove('playing')}
+ thumbPlaying={el:cv,html:cv.innerHTML};
+ cv.classList.add('playing');
+ cv.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(c.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+}
+
 /* ═══════════ usuwanie konta ═══════════ */
 function openDeleteAccount(){
  const w=modal('Usuń profil',`
@@ -929,7 +944,7 @@ function giftsHtml(){
  const nowe=GIFTS.filter(g=>g.nowe),czyt=GIFTS.filter(g=>!g.nowe),n=nowe.length;
  const list=giftsTab==='nowe'?nowe:czyt;
  return `<section class="gifts ${giftsOpen?'open':''}"><div class="gifts-head" data-action="toggle-gifts">${ic('mail')}Poczta ${n&&!giftsOpen?`<span class="new">${n} ${n===1?'nowy':n<5?'nowe':'nowych'}</span>`:''}
-  <span class="mail-tabs"><button class="mtab ${giftsTab==='nowe'?'on':''}" data-action="mail-tab" data-tab="nowe">Nowe (${n})</button><button class="mtab ${giftsTab==='czytane'?'on':''}" data-action="mail-tab" data-tab="czytane">Przeczytane (${czyt.length})</button></span>
+  <span class="mail-tabs"><button class="mtab ${giftsTab==='nowe'?'on':''}" data-action="mail-tab" data-tab="nowe">Nowe</button><button class="mtab ${giftsTab==='czytane'?'on':''}" data-action="mail-tab" data-tab="czytane">Przeczytane</button></span>
   <span class="chev">${ic('chev')}</span></div>
   <div class="cards-row">${list.length?list.map(giftCardHtml).join(''):`<div class="shelf-empty">${giftsTab==='nowe'?'Brak nowych listów.':'Nic tu jeszcze nie ma.'}</div>`}</div></section>`;
 }
@@ -1532,7 +1547,11 @@ document.addEventListener('click',async e=>{
   case 'open-gift-from':openGift(el.dataset.gift);markOneSeen(el.dataset.gift);break;
   case 'gift-keep':keepGift(el.dataset.gift);break;
   case 'gift-delete':{const gid=el.dataset.gift;try{await deleteDoc(gRef(ME.uid,gid));GIFTS=GIFTS.filter(x=>x.id!==gid);closeOverlay();renderTop();if(view&&view.uid===ME.uid)renderProfile()}catch(x){toast('Nie udało się usunąć.','err')}break}
-  case 'open-card':openCardDrawer(el.dataset.shelf,el.dataset.card);break;
+  case 'open-card':{
+   const cv=e.target.closest('.cover');
+   const cc=findCard(el.dataset.shelf,el.dataset.card);
+   if(cv&&cc&&cc.type==='youtube'&&matchMedia('(max-width:600px)').matches){playInThumb(cv,cc);break}
+   openCardDrawer(el.dataset.shelf,el.dataset.card);break}
   case 'card-edit':{closePopup();const c=findCard(el.dataset.shelf,el.dataset.card);if(c)openCreator(el.dataset.shelf,c);break}
   case 'card-delete':closePopup();deleteCard(el.dataset.shelf,el.dataset.card);break;
   case 'card-report':closePopup();closeOverlay();openReport(el.dataset.shelf,el.dataset.card);break;
