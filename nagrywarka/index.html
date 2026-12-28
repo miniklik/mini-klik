@@ -179,6 +179,10 @@ svg.ic{width:18px;height:18px;flex:none;display:block}
 .cover .yt{position:absolute;top:9px;left:9px;display:flex;align-items:center;gap:5px;background:rgba(20,8,4,.72);color:#fff;font-size:10.5px;font-weight:700;padding:3.5px 9px;border-radius:7px}
 .cover.playing{background:#000}
 .cover.playing iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.thumb-big{position:absolute;left:6px;bottom:6px;z-index:4;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(255,250,240,.92);color:#6b4423;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cards-row.has-big>*:not(.big){display:none}
+.card.big{width:100%!important;flex:1 1 100%}
+.card.big .cover{height:auto!important;aspect-ratio:16/9}
 .cover .yt svg{width:13px;height:13px;color:#ff4b3e}
 .play-c{width:46px;height:46px;border-radius:50%;background:rgba(255,252,245,.92);display:flex;align-items:center;justify-content:center;color:var(--coffee);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .cbody{padding:12px 14px 13px;display:flex;flex-direction:column;gap:5px;flex:1}
@@ -759,12 +763,17 @@ function closeMenus(except){
 
 /* ═══════════ telefon: film gra w miniaturce na półce ═══════════ */
 let thumbPlaying=null;
+const ICON_GROW='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+const ICON_SHRINK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
 function playInThumb(cv,c){
  if(thumbPlaying&&thumbPlaying.el===cv)return;
- if(thumbPlaying&&thumbPlaying.el.isConnected){thumbPlaying.el.innerHTML=thumbPlaying.html;thumbPlaying.el.classList.remove('playing')}
+ if(thumbPlaying&&thumbPlaying.el.isConnected){
+  const pc=thumbPlaying.el.closest('.card'),pr=thumbPlaying.el.closest('.cards-row');
+  if(pc)pc.classList.remove('big');if(pr)pr.classList.remove('has-big');
+  thumbPlaying.el.innerHTML=thumbPlaying.html;thumbPlaying.el.classList.remove('playing')}
  thumbPlaying={el:cv,html:cv.innerHTML};
  cv.classList.add('playing');
- cv.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(c.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+ cv.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(c.yt)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="thumb-big" data-action="thumb-big" title="Powiększ na całą półkę">${ICON_GROW}</button>`;
 }
 
 /* ═══════════ usuwanie konta ═══════════ */
@@ -1566,8 +1575,11 @@ document.addEventListener('click',async e=>{
    const sid=el.dataset.shelf,cid=el.dataset.card,d=`data-shelf="${sid}" data-card="${cid}"`;
    const cc=findCard(sid,cid);
    const send=ME?mi('card-send','Wyślij znajomemu','send',d):'';
-   openPopup(isOwner()?mi('card-edit','Edytuj','pen',d)+send+'<div class="sep"></div>'+mi('card-delete','Usuń','trash',d,true)
-    :(cc&&cc.type==='youtube'?mi('card-hoard','Zachomikuj','plus',d):'')+send+'<div class="sep"></div>'+mi('card-report','Zgłoś','flag',d,true),el,220);break}
+   const ytOpen=cc&&cc.type==='youtube'?mi('card-yt','Otwórz w YouTube','ext',d):'';
+   openPopup(ytOpen+(isOwner()?mi('card-edit','Edytuj','pen',d)+send+'<div class="sep"></div>'+mi('card-delete','Usuń','trash',d,true)
+    :(cc&&cc.type==='youtube'?mi('card-hoard','Zachomikuj','plus',d):'')+send+'<div class="sep"></div>'+mi('card-report','Zgłoś','flag',d,true)),el,220);break}
+  case 'card-yt':{closePopup();const c=findCard(el.dataset.shelf,el.dataset.card);if(c&&c.yt)window.open('https://www.youtube.com/watch?v='+encodeURIComponent(c.yt),'_blank','noopener');break}
+  case 'thumb-big':{const card=el.closest('.card'),row=el.closest('.cards-row');const big=!card.classList.contains('big');card.classList.toggle('big',big);row.classList.toggle('has-big',big);el.innerHTML=big?ICON_SHRINK:ICON_GROW;el.title=big?'Zmniejsz':'Powiększ na całą półkę';if(big)row.scrollLeft=0;break}
   case 'card-hoard':closePopup();closeOverlay();hoard(el.dataset.shelf,el.dataset.card);break;
   case 'card-send':{closePopup();closeOverlay();const c=findCard(el.dataset.shelf,el.dataset.card);if(c)openSend({typ:'karta',card:c,owner:view.uid});break}
   case 'send-msg':closeOverlay();openSend({typ:'wiadomosc',to:el.dataset.to});break;
