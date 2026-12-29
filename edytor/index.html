@@ -198,6 +198,7 @@
   #telNapis, #obroc { display: none; }
   body.telEd > :not(#telNapis) { display: none !important; }
   body.telEd #telNapis { display: flex; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 30px; text-align: center; font: 700 22px Georgia, serif; color: var(--zloto); }
+  html.dzien body.telEd #telNapis { color: #4a2a12; }   /* blokada edytora na telefonie: napis czytelny także w dziennym wyglądzie */
   body.tel #polka { padding: 24px 8px 40px; } body.tel #polka h1 { font-size: 22px; margin-bottom: 22px; }
   body.tel .rzad { gap: 46px 24px; padding: 24px 10px 22px; min-height: 230px; background: repeating-linear-gradient(180deg, transparent 0 208px, #1c0f07 208px 212px, #5a3520 212px 226px, #2e190d 226px 230px); }
   body.tel .tom { width: 130px; height: 184px; font-size: 4.73px; } body.tel .tom:hover { transform: none; }
@@ -728,7 +729,8 @@ function cofnij() { if (!K || CZ || leci) return; cofZapamietaj(); if (!cofStos.
 const zapiszTeraz = () => { clearTimeout(zapCzas); if (K) spisOdswiez(); cofZapamietaj(); if (K && !CZ) { zmiana(true); return bazaRob('readwrite', st => st.put(JSON.parse(JSON.stringify(K)))); } };
 const zapiszPozniej = () => { clearTimeout(zapCzas); cofNotuj(); zapCzas = setTimeout(zapiszTeraz, 500); };
 
-const nowaStr = o => { const S = { typ: 'tekst', t: '', f: 22, sr: false, ciag: false, ob: [], ...(o || {}) }; if (S.d) ustawD(S, S.d); else S.d = zTekstu(S.t); return S; };   /* d tekst z formatowaniem (akapity), t ten sam tekst goły, f wielkość liter, sr na środku, ciag = ciąg dalszy poprzedniej strony, ob obrazki */
+const fKsiazki = () => { const L = K ? K.strony.filter(S => S.typ === 'tekst' && !S.spis) : []; return L.length ? L[L.length - 1].f : 18; };   /* dokładana strona bierze wielkość liter książki */
+const nowaStr = o => { const S = { typ: 'tekst', t: '', f: 18, sr: false, ciag: false, ob: [], ...(o || {}) }; if (S.d) ustawD(S, S.d); else S.d = zTekstu(S.t); return S; };   /* d tekst z formatowaniem (akapity), t ten sam tekst goły, f wielkość liter, sr na środku, ciag = ciąg dalszy poprzedniej strony, ob obrazki */
 /* TEKST POD NUTAMI: należy do pieśni (U.pod), leży na jej ostatniej stronie pod ostatnią pięciolinią; y — o ile linia graniczna jest zsunięta w dół. T(i) = to, co na stronie i trzyma tekst (zwykła strona albo U.pod). */
 /* OPRAWA: ile milimetrów przy grzbiecie zabiera (zakładka) — wartości wyjściowe, do poprawienia w kratce; „Pokaż łamanie” rysuje to czerwonym paskiem na każdej stronie */
 const UKLADY = ['srodek', 'gora', 'rog', 'stopka', 'ozdobnik'];
@@ -1503,8 +1505,8 @@ const koniecCel = () => { const q = K.strony.findIndex(S => S.spis); return q >=
 $('wKon').onclick = e => { e.currentTarget.blur(); if (!leci) { akt = null; idz(koniecCel()); } };
 $('wPrawo').onclick = e => { e.currentTarget.blur(); if (TEL) return telKrok(1); if (leci) return;
   if (s < maxS()) return idz(s + 1); if (OF() || CZ) return;                          // za tylną okładką nic nie dokładam
-  { const q = K.strony.findIndex(S => S.spis), gdzie = q < 0 ? K.strony.length : q; K.strony.splice(gdzie, 0, nowaStr()); zapiszPozniej(); pokazStrone(gdzie, 0); } };   /* czysta strona staje przed spisem treści */     // na końcu książki ▶ dokłada czystą stronę
-$('sDodaj').onclick = e => { e.currentTarget.blur(); const a = aktStr(), q = K.strony.findIndex(S => S.spis), g0 = a == null ? K.strony.length : (K.strony[a].typ === 'nuty' ? koniecBloku(a) : a) + 1, gdzie = q >= 0 && g0 > q ? q : g0; K.strony.splice(gdzie, 0, nowaStr()); zapiszPozniej(); pokazStrone(gdzie, 0); };
+  { const q = K.strony.findIndex(S => S.spis), gdzie = q < 0 ? K.strony.length : q; K.strony.splice(gdzie, 0, nowaStr({ f: fKsiazki() })); zapiszPozniej(); pokazStrone(gdzie, 0); } };   /* czysta strona staje przed spisem treści */     // na końcu książki ▶ dokłada czystą stronę
+$('sDodaj').onclick = e => { e.currentTarget.blur(); const a = aktStr(), q = K.strony.findIndex(S => S.spis), g0 = a == null ? K.strony.length : (K.strony[a].typ === 'nuty' ? koniecBloku(a) : a) + 1, gdzie = q >= 0 && g0 > q ? q : g0; K.strony.splice(gdzie, 0, nowaStr({ f: a != null && K.strony[a].typ === 'tekst' && !K.strony[a].spis ? K.strony[a].f : fKsiazki() })); zapiszPozniej(); pokazStrone(gdzie, 0); };
 $('sUsun').onclick = e => { const b = e.currentTarget; b.blur(); const a = aktStr(); if (a == null) return;
   if (!b.classList.contains('pewny')) { b.classList.add('pewny'); b.textContent = 'Na pewno?'; return; }
   if (K.strony[a].typ === 'nuty') { const pid = aktPid(a), Lp = lancuchP(pid);
