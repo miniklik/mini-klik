@@ -509,7 +509,7 @@ html.dzien #polka h1 { color: #4a2a12; } html.dzien #polka h1[contenteditable]:f
     <button id="sDodaj">＋ Strona</button>
     <button id="sPoleTekst" title="Ruchome pole tekstowe na stronie — tekst strony je opływa">Pole tekstowe</button>
     <button id="sUsun">Usuń stronę</button>
-    <span id="spisNarz" hidden><button id="sSpisWklej" title="Zaznacz na stronie tytuł i kliknij — tytuł i numer tej strony wchodzą do spisu treści">Wklej zaznaczony tekst</button><input type="text" id="sSpisT" placeholder="Tytuł" maxlength="120" title="Tytuł do spisu treści — Enter dodaje"><input type="number" id="sSpisN" min="1" max="9999" title="Numer strony — sam bierze się ze strony, na której jest kliknięte"><div id="sSpisL"></div></span>
+    <span id="spisNarz" hidden><button id="sSpisWklej" title="Zaznacz na stronie tytuł i kliknij — tytuł i numer tej strony wchodzą do spisu treści">Wklej zaznaczony tekst</button><input type="text" id="sSpisT" placeholder="Tytuł" maxlength="120" title="Kliknij tytuł na liście, żeby poprawić jego napis — Enter zapisuje" disabled><input type="number" id="sSpisN" readonly tabindex="-1" title="Numer strony — bierze się sam z miejsca tytułu w książce"><div id="sSpisL"></div></span>
     <span id="kIle"></span>
     <button id="sZdjecie" title="Zdjęcie na stronę albo pieśń z Edytora pieśni (plik .piesn) — można też przeciągnąć plik na książkę">Dodaj zdjęcie lub pieśń</button><input type="file" id="sZdjeciePlik" accept="image/*,.piesn,.json" hidden>
     <span class="grupa" id="narzTekst">
@@ -581,7 +581,7 @@ function wymiary() { const [W, H] = FORMATY[K.format]; PW = W / Q; PH = H / Q; M
    Wyjątek: przy układzie z kreską u góry górny margines nie schodzi poniżej 14 mm, bo nad treścią musi zmieścić się napis z kreską. */
 const MINM = 59, DOLM = () => MINM - MB, DOLG = () => K.uklad && K.uklad.typ === 'gora' ? Math.max(DOLM(), 170 - MB) : DOLM();
 function przytnijMarg() { const d = DOLM(), tn = m => { if (m) { m.l = Math.max(d, m.l); m.p = Math.max(d, m.p); } }; tn(K.marg); K.strony.forEach(S => tn(S.marg)); Object.values(K.piesni).forEach(U => tn(U.marg)); K.margG = Math.max(DOLG(), K.margG || 0); }   // po zmianie formatu: nic nie wychodzi poza 5 mm
-function norma(B) { if (!FORMATY[B.format]) B.format = 'pion'; B.inter = Math.max(1, Math.min(3, +B.inter || 1.5)); B.spisL = (Array.isArray(B.spisL) ? B.spisL : []).filter(x => x && typeof x === 'object' && String(x.t || '').trim() && +x.n >= 1).map(x => ({ t: String(x.t).slice(0, 120), n: Math.round(+x.n) }));   /* wpisy spisu treści: tytuł i numer strony */   /* odstęp między linijkami całej książki */ const dn = MINM - (/^a5/.test(B.format) ? 110 : 170); B.marg = { l: Math.max(dn, Math.min(450, +(B.marg || {}).l || 0)), p: Math.max(dn, Math.min(450, +(B.marg || {}).p || 0)) }; B.piesni = B.piesni || {}; B.dlaKs = !!B.dlaKs; B.margG = Math.max(dn, Math.min(600, +B.margG || 0)); if (!B.oprawa || ZAKL[B.oprawa.typ] == null) B.oprawa = { typ: 'klej', mm: 0, pokaz: false }; if (B.oprawa.typ === 'zeszyt' && B.format !== 'a5pion') B.oprawa.typ = 'klej'; B.oprawa.mm = Math.max(0, Math.min(40, +B.oprawa.mm || 0));
+function norma(B) { if (!FORMATY[B.format]) B.format = 'pion'; B.inter = Math.max(1, Math.min(3, +B.inter || 1.5)); B.spisL = (Array.isArray(B.spisL) ? B.spisL : []).filter(x => x && typeof x === 'object' && String(x.t || '').trim() && +x.n >= 1).map(x => ({ t: String(x.t).slice(0, 120), n: Math.round(+x.n), id: /^[a-z0-9]{4,12}$/.test(x.id || '') ? x.id : spisId(), ...(x.pr ? { pr: 1 } : {}) }));   /* wpisy spisu treści: tytuł i numer strony */   /* odstęp między linijkami całej książki */ const dn = MINM - (/^a5/.test(B.format) ? 110 : 170); B.marg = { l: Math.max(dn, Math.min(450, +(B.marg || {}).l || 0)), p: Math.max(dn, Math.min(450, +(B.marg || {}).p || 0)) }; B.piesni = B.piesni || {}; B.dlaKs = !!B.dlaKs; B.margG = Math.max(dn, Math.min(600, +B.margG || 0)); if (!B.oprawa || ZAKL[B.oprawa.typ] == null) B.oprawa = { typ: 'klej', mm: 0, pokaz: false }; if (B.oprawa.typ === 'zeszyt' && B.format !== 'a5pion') B.oprawa.typ = 'klej'; B.oprawa.mm = Math.max(0, Math.min(40, +B.oprawa.mm || 0));
   if (!B.uklad || !UKLADY.includes(B.uklad.typ)) B.uklad = { typ: 'srodek', od: 1 }; B.uklad.od = Math.max(1, Math.min(999, Math.round(+B.uklad.od) || 1));
   if (!B.okl || !Array.isArray(B.okl.s) || B.okl.s.length !== 4) B.okl = { pokaz: false, s: [nowaStr(), nowaStr(), nowaStr(), nowaStr()] }; B.okl.s.forEach(S => { S.typ = 'tekst'; S.ob = S.ob || []; S.t = S.t || ''; S.f = S.f || 13; if (!Array.isArray(S.d)) S.d = zTekstu(S.t); }); Object.values(B.piesni).forEach(U => { if (!U.pod || !Array.isArray(U.pod.d)) U.pod = nowyPod(); if (!U.nad || !Array.isArray(U.nad.d)) U.nad = nowyPod(); });
   B.strony.forEach(S => { if (!S.typ) S.typ = 'tekst'; if (S.typ === 'tekst') { S.ob = S.ob || []; S.t = S.t || ''; S.f = S.f || 13; if (!Array.isArray(S.d)) S.d = zTekstu(S.t); } }); return B; }
@@ -729,6 +729,7 @@ function cofnij() { if (!K || CZ || leci) return; cofZapamietaj(); if (!cofStos.
 const zapiszTeraz = () => { clearTimeout(zapCzas); if (K) spisOdswiez(); cofZapamietaj(); if (K && !CZ) { zmiana(true); return bazaRob('readwrite', st => st.put(JSON.parse(JSON.stringify(K)))); } };
 const zapiszPozniej = () => { clearTimeout(zapCzas); cofNotuj(); zapCzas = setTimeout(zapiszTeraz, 500); };
 
+const spisId = () => 's' + Math.random().toString(36).slice(2, 9);
 const fKsiazki = () => { const L = K ? K.strony.filter(S => S.typ === 'tekst' && !S.spis) : []; return L.length ? L[L.length - 1].f : 18; };   /* dokładana strona bierze wielkość liter książki */
 const nowaStr = o => { const S = { typ: 'tekst', t: '', f: 18, sr: false, ciag: false, ob: [], ...(o || {}) }; if (S.d) ustawD(S, S.d); else S.d = zTekstu(S.t); return S; };   /* d tekst z formatowaniem (akapity), t ten sam tekst goły, f wielkość liter, sr na środku, ciag = ciąg dalszy poprzedniej strony, ob obrazki */
 /* TEKST POD NUTAMI: należy do pieśni (U.pod), leży na jej ostatniej stronie pod ostatnią pięciolinią; y — o ile linia graniczna jest zsunięta w dół. T(i) = to, co na stronie i trzyma tekst (zwykła strona albo U.pod). */
@@ -1029,14 +1030,14 @@ function rysujKolory() { const P = $('kKolory'); P.innerHTML = ''; (DWA ? KOLORY
   i.onclick = () => { K.kolor = k; rysujKolory(); if (s < 0) rysuj(); zapiszPozniej(); }; P.appendChild(i); }); }
 
 // ===== TEKST Z FORMATOWANIEM: strona trzyma akapity d = [{ a: wyrównanie 'l'|'c'|'r' (brak = jak cała strona), r: [{ t, f: rozmiar, b: gruby, i: kursywa }] }]; t to ten sam tekst goły (akapity rozdzielone \n) =====
-const klFmt = r => (r.f || '') + '|' + (r.b ? 1 : 0) + '|' + (r.i ? 1 : 0);
+const klFmt = r => (r.f || '') + '|' + (r.b ? 1 : 0) + '|' + (r.i ? 1 : 0) + '|' + (r.sp || '');   /* sp: znak początku działu (spis treści) — stoi na kawałku tekstu zaczynającym się od pierwszej litery tytułu */
 const samFmt = r => { const o = {}; if (r && r.f) o.f = r.f; if (r && r.b) o.b = 1; if (r && r.i) o.i = 1; return o; };
-function normD(d) { const w = (d || []).map(P => { const r = []; (P.r || []).forEach(x => { if (!x.t) return; const o = r[r.length - 1]; if (o && klFmt(o) === klFmt(x)) o.t += x.t; else r.push({ t: x.t, ...samFmt(x) }); }); const N = { r }; if (P.a) N.a = P.a; if (P.f && !r.length) N.f = P.f; if (P.lh) N.lh = P.lh; return N; }); return w.length ? w : [{ r: [] }]; }
+function normD(d) { const widz = new Set(), w = (d || []).map(P => { const r = []; (P.r || []).forEach(x => { if (!x.t) return; const o = r[r.length - 1]; if (o && klFmt(o) === klFmt(x)) o.t += x.t; else { const y = { t: x.t, ...samFmt(x) }; if (x.sp && !widz.has(x.sp)) { y.sp = x.sp; widz.add(x.sp); } r.push(y); } }); const N = { r }; if (P.a) N.a = P.a; if (P.f && !r.length) N.f = P.f; if (P.lh) N.lh = P.lh; return N; }); return w.length ? w : [{ r: [] }]; }
 const golyD = d => d.map(P => P.r.map(x => x.t).join('')).join('\n');
 const zTekstu = (t, fmt) => String(t || '').split('\n').map(x => ({ r: x ? [{ t: x, ...samFmt(fmt) }] : [] }));
 function ustawD(S, d) { S.d = normD(d); S.t = golyD(S.d); }
 function tnijD(d, c) { let od = 0; for (let k = 0; k < d.length; k++) { const P = d[k], len = P.r.reduce((q, x) => q + x.t.length, 0);        // [przed c, od c]
-    if (c <= od + len) { let m = c - od; const A = [], B = []; P.r.forEach(x => { if (m >= x.t.length) A.push(x); else if (m <= 0) B.push(x); else { A.push({ ...x, t: x.t.slice(0, m) }); B.push({ ...x, t: x.t.slice(m) }); } m -= x.t.length; });
+    if (c <= od + len) { let m = c - od; const A = [], B = []; P.r.forEach(x => { if (m >= x.t.length) A.push(x); else if (m <= 0) B.push(x); else { A.push({ ...x, t: x.t.slice(0, m) }); const y = { ...x, t: x.t.slice(m) }; delete y.sp; B.push(y); } m -= x.t.length; });
       const pa = { r: A }, pb = { r: B }; if (P.a) pa.a = pb.a = P.a; if (P.f) pa.f = pb.f = P.f; if (P.lh) pa.lh = pb.lh = P.lh; return [normD(d.slice(0, k).concat([pa])), normD([pb].concat(d.slice(k + 1)))]; }
     od += len + 1; }
   return [normD(d), [{ r: [] }]]; }
@@ -1048,7 +1049,7 @@ function fmtW(d, p) { let od = 0; for (let k = 0; k < d.length; k++) { const P =
     if (p <= od + len) { let m = p - od; if (!P.r.length) return P.f ? { f: P.f } : {}; if (m <= 0) return samFmt(P.r[0]); for (const x of P.r) { if (m <= x.t.length) return samFmt(x); m -= x.t.length; } return samFmt(P.r[P.r.length - 1]); } od += len + 1; } return {}; }
 const escT = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const WYR = { l: 'left', c: 'center', r: 'right' };
-const htmlD = d => d.map(P => { const ps = (P.a ? `text-align:${WYR[P.a]};` : '') + (P.f && !P.r.length ? `font-size:${P.f}px;` : '') + (P.lh ? `line-height:${P.lh};` : ''); return `<div${ps ? ` style="${ps}"` : ''}>${P.r.map(x => { const st = (x.f ? `font-size:${x.f}px;` : '') + (x.b ? 'font-weight:bold;' : '') + (x.i ? 'font-style:italic;' : ''); return st ? `<span style="${st}">${escT(x.t)}</span>` : escT(x.t); }).join('') || '<br>'}</div>`; }).join('');
+const htmlD = d => d.map(P => { const ps = (P.a ? `text-align:${WYR[P.a]};` : '') + (P.f && !P.r.length ? `font-size:${P.f}px;` : '') + (P.lh ? `line-height:${P.lh};` : ''); return `<div${ps ? ` style="${ps}"` : ''}>${P.r.map(x => { const st = (x.f ? `font-size:${x.f}px;` : '') + (x.b ? 'font-weight:bold;' : '') + (x.i ? 'font-style:italic;' : ''); return st || x.sp ? `<span${x.sp ? ` data-sp="${x.sp}"` : ''}${st ? ` style="${st}"` : ''}>${escT(x.t)}</span>` : escT(x.t); }).join('') || '<br>'}</div>`; }).join('');
 function pokazD(el, S) { const k = el.dataset.k; el.innerHTML = (k != null && /^\d+$/.test(k) ? oplHtml(+k) : '') + htmlD(S.d); el.classList.toggle('pusta', !S.t); }
 /* czytanie tego, co jest w polu po pisaniu (przeglądarka sama robi akapity <div> i <span>) z powrotem na akapity */
 function czytajD(root) { const out = []; let cur = null; const BLOK = /^(DIV|P|LI|H[1-6]|BLOCKQUOTE|UL|OL)$/;
@@ -1058,7 +1059,7 @@ function czytajD(root) { const out = []; let cur = null; const BLOK = /^(DIV|P|L
     if (n.nodeType !== 1 || (n.hasAttribute && n.hasAttribute('data-opl'))) return;
     if (n.tagName === 'BR') { let q = n; while (q.nextSibling == null && q.parentNode && q.parentNode !== root && !BLOK.test(q.parentNode.tagName)) q = q.parentNode; if (q.nextSibling != null) nowy(cur ? cur.a : ''); else if (!cur) nowy(); return; }   // ostatni <br> w akapicie to tylko podpórka pustej linijki
     if (BLOK.test(n.tagName)) { nowy(wyr(n) || (cur && n.parentNode !== root ? cur.a : '')); const bf = /px$/.test((n.style || {}).fontSize || '') ? Math.round(parseFloat(n.style.fontSize) * 10) / 10 : 0, fb = bf ? { ...f, f: bf } : f; if (bf) cur.f = bf; { const lv = (n.style || {}).lineHeight || ''; if (/^[\d.]+$/.test(lv) && +lv > 0) cur.lh = +lv; }   /* rozmiar pustej linijki siedzi na akapicie */ n.childNodes.forEach(c => idz(c, fb)); cur = null; return; }
-    const g = { ...f }, st = n.style || {}; if (/px$/.test(st.fontSize || '')) g.f = Math.round(parseFloat(st.fontSize) * 10) / 10;
+    const g = { ...f }, st = n.style || {}; if (n.dataset && n.dataset.sp) g.sp = n.dataset.sp; if (/px$/.test(st.fontSize || '')) g.f = Math.round(parseFloat(st.fontSize) * 10) / 10;
     if (/^(B|STRONG)$/.test(n.tagName) || st.fontWeight === 'bold' || +st.fontWeight >= 600) g.b = 1; else if (st.fontWeight === 'normal' || +st.fontWeight > 0) delete g.b;
     if (/^(I|EM)$/.test(n.tagName) || st.fontStyle === 'italic') g.i = 1; else if (st.fontStyle === 'normal') delete g.i;
     n.childNodes.forEach(c => idz(c, g)); };
@@ -1544,8 +1545,53 @@ function zmienLitery(d) { if (INTER) return zmienOdstep(d);
    „Wklej zaznaczony tekst”: zaznaczony na stronie tekst idzie do spisu razem z numerem tej strony. Ręcznie: tytuł w polu (Enter dodaje), numer podpowiada się ze strony, na której jest kliknięte.
    Strony spisu (S.spis) stoją na końcu książki, dopóki jest choć jeden wpis; układane od nowa przy każdym rysowaniu. Numer zostaje taki, jaki wpisano — nie idzie za tekstem. */
 let spisRecz = false, spisKl = null, spisCiag = null, spisEd = null;   /* spisEd: wpis kliknięty na liście — stoi w polach do poprawienia, Enter zapisuje poprawkę */
-const spisLista = () => (K.spisL || []).map((x, k) => [x, k]).sort((a, b) => a[0].n - b[0].n || a[1] - b[1]).map(x => x[0]);
-function spisOdswiez() { if (!K) return; const stare = K.strony.filter(S => S.spis), n = (K.spisL || []).length; if (!stare.length && !n) return;
+const spisLista = () => (K.spisL || []).slice();   /* kolejność ustawia spisSync: tak jak tytuły stoją w książce */
+/* DZIAŁY: każdy wpis spisu ma w tekście znak (sp) na pierwszej literze swojego tytułu. Dział = od tego znaku do znaku następnego tytułu (ostatni — do końca książki).
+   Numer strony bierze się sam z miejsca znaku. Wpis bez znaku (tytuł wpisany ręcznie, którego nie ma na stronie) zostaje przy wpisanym numerze i nie jest działem. */
+const SPK = new Map();   /* id wpisu → kolejny numer znaku w książce (tylko wpisy przypięte do tekstu) */
+function spisZdejmij(id) { K.strony.forEach(S => { if (S.typ === 'tekst' && S.d) S.d.forEach(P => P.r.forEach(x => { if (x.sp === id) delete x.sp; })); }); }
+function spisKotwicz(e, i, a) { const S = K.strony[i]; if (!S || S.typ !== 'tekst' || S.spis) return false; const [A, B] = tnijD(S.d, a), r = B[0] && B[0].r[0]; if (!r) return false; spisZdejmij(e.id); const [A2, B2] = tnijD(S.d, a); B2[0].r[0].sp = e.id; ustawD(S, laczD(A2, '', B2)); return true; }
+function spisSzukaj(e) { const S = K.strony[e.n - 1]; if (!S || S.typ !== 'tekst' || S.spis) return false; const p = S.t.indexOf(e.t); return p >= 0 && spisKotwicz(e, e.n - 1, p); }
+function spisSync() { const L = K.spisL || []; L.forEach(e => { if (!e.pr) { e.pr = 1; spisSzukaj(e); } });   /* wpis ze starszej wersji: raz szukam jego tytułu na jego stronie */
+  const ids = new Set(L.map(e => e.id)); SPK.clear(); const gdzieS = new Map();
+  K.strony.forEach((S, i) => { if (S.typ !== 'tekst' || S.spis || !S.d) return; S.d.forEach(P => P.r.forEach(x => { if (!x.sp) return; if (!ids.has(x.sp) || SPK.has(x.sp)) { delete x.sp; return; } SPK.set(x.sp, SPK.size); gdzieS.set(x.sp, i); })); });
+  L.forEach(e => { if (SPK.has(e.id)) e.n = gdzieS.get(e.id) + 1; });
+  const kol = new Map(L.map((e, k) => [e, k])); L.sort((a, b) => a.n - b.n || (SPK.has(a.id) ? SPK.get(a.id) : 1e9 + kol.get(a)) - (SPK.has(b.id) ? SPK.get(b.id) : 1e9 + kol.get(b))); }
+function mierzAkapity(S, i, zOpl) { const m = $('miarka'); margEl(m, mOf(i)); m.style.top = ''; m.style.fontSize = S.f + 'px'; m.style.textAlign = S.sr ? 'center' : 'left'; m.innerHTML = (zOpl ? oplHtml(i) : '') + htmlD(S.d); return [...m.children].filter(x => !x.hasAttribute('data-opl')).map(x => x.offsetTop); }
+/* PRZESTAWIANIE DZIAŁÓW: nowa = id wpisów w nowej kolejności. Tekst jest cięty dokładnie na pierwszych literach tytułów i składany w nowej kolejności;
+   zdjęcia, rysunki, naklejki i miniaturki należą do działu, przy którego tekście leżą, i trzymają to samo miejsce względem swojej linijki.
+   To, co stoi przed pierwszym tytułem, zostaje na początku. Miejsca „od nowej strony” zostają tam, gdzie były (pierwszy, drugi… dział), a nie wędrują z działem. */
+function spisPrzestaw(nowa) { spisOdswiez(); const stare = K.spisL.filter(e => SPK.has(e.id)).map(e => e.id); if (nowa.length !== stare.length || nowa.every((id, k) => id === stare[k])) return;
+  const spisS = K.strony.filter(S => S.spis), wsz = K.strony.filter(S => !S.spis), len = d => golyD(d).length; let ile = wsz.length; while (ile > 0 && pustaStr(wsz[ile - 1])) ile--; const ks = wsz.slice(0, ile), ogon = wsz.slice(ile);   /* puste strony na samym końcu książki zostają na końcu — nie należą do ostatniego działu */
+  const sek = new Map(stare.map(id => [id, { p: [], brk: false }])), wstep = []; let biez = null; const dod = pc => (biez ? sek.get(biez).p : wstep).push(pc);
+  for (let i = 0; i < ks.length;) { const S = ks[i];
+    if (S.typ === 'nuty') { const j = koniecBloku(i); dod({ blok: ks.slice(i, j + 1) }); i = j + 1; continue; }   /* pieśń z nutami: całe strony, bez krojenia */
+    const L = lancuch(i), str = L.map(q => ks[q]); i = L[L.length - 1] + 1;
+    if (str.every(q => !q.t)) { dod({ blok: str }); continue; }   /* strony bez tekstu (same zdjęcia): też w całości */
+    let D = klon(str[0].d); const starty = [0];
+    for (let k = 1; k < str.length; k++) { const N = str[k]; if (!N.t) { starty.push(len(D)); continue; } if (golyD(D)) { const sep = N.sep != null ? N.sep : ' '; starty.push(len(D) + sep.length); D = laczD(D, sep, klon(N.d)); } else { starty.push(0); D = klon(N.d); } }
+    const txt = golyD(D), cal = txt.length, obr = [];
+    str.forEach((P, k) => { if (!P.ob.length) return; const tops = mierzAkapity(P, L[k], true); P.ob.forEach(o => { const sr = o.y + o.w * o.r / 2 - GT(); let q = 0; tops.forEach((t, n) => { if (t <= sr) q = n; }); let off = 0; for (let n = 0; n < q; n++) off += P.d[n].r.reduce((a, x) => a + x.t.length, 0) + 1; obr.push({ o, off: Math.min(cal, starty[k] + (P.t ? off : 0)), dy: o.y - (GT() + (tops[q] || 0)) }); }); });
+    const ciecia = []; { let off = 0; D.forEach(P => { P.r.forEach(x => { if (x.sp && sek.has(x.sp)) ciecia.push({ id: x.sp, off }); off += x.t.length; }); off += 1; }); }
+    const odc = []; if (!ciecia.length || ciecia[0].off > 0) odc.push({ a: 0, id: null }); ciecia.forEach(c => odc.push({ a: c.off, id: c.id }));
+    let reszta = D, zj = 0;
+    odc.forEach((c, m) => { const ost = m === odc.length - 1, b = ost ? cal : odc[m + 1].a; let d = reszta; if (!ost) { const [A, B] = tnijD(reszta, b - zj); d = A; reszta = B; zj = b; }
+      const pc = { d, a: c.a, start: c.a === 0, odLinii: c.a === 0 || txt[c.a - 1] === '\n', nl: !ost && !d[d.length - 1].r.length, obr: obr.filter(z => z.off >= c.a && (z.off < b || ost)), f: S.f, sr: S.sr, marg: S.marg, dzial: c.a === 0 ? S.dzial : undefined };
+      if (c.id) { biez = c.id; sek.get(c.id).brk = pc.start; } dod(pc); }); }
+  const brki = stare.map(id => sek.get(id).brk), wynik = [], doUl = []; let cur = null;
+  const koniec = () => { if (!cur) return; if (cur.nl && cur.d.length > 1 && !cur.d[cur.d.length - 1].r.length) cur.d.pop(); const P = nowaStr({ d: cur.d, f: cur.f, sr: cur.sr }); if (cur.marg) P.marg = cur.marg; if (cur.dzial) P.dzial = cur.dzial; wynik.push(P); if (cur.obr.length) doUl.push({ P, obr: cur.obr }); cur = null; };
+  const wstaw = (pc, nowaStrona) => { if (pc.blok) { koniec(); pc.blok.forEach(P => wynik.push(P)); return; }
+    if (nowaStrona || !cur) { koniec(); cur = { d: klon(pc.d), f: pc.f, sr: pc.sr, marg: pc.marg, dzial: pc.dzial, nl: pc.nl, obr: pc.obr.map(z => ({ o: z.o, off: z.off - pc.a, dy: z.dy })) }; return; }
+    const L0 = len(cur.d); let prz = L0; if (!golyD(cur.d)) { cur.d = klon(pc.d); prz = 0; } else if (cur.nl || !pc.odLinii) cur.d = laczD(cur.d, '', klon(pc.d)); else { cur.d = laczD(cur.d, '\n', klon(pc.d)); prz = L0 + 1; }
+    pc.obr.forEach(z => cur.obr.push({ o: z.o, off: z.off - pc.a + prz, dy: z.dy })); cur.nl = pc.nl; };
+  wstep.forEach(pc => wstaw(pc, pc.start)); nowa.forEach((id, k) => sek.get(id).p.forEach((pc, q) => wstaw(pc, q === 0 ? brki[k] : pc.start))); koniec();
+  ogon.forEach(P => wynik.push(P)); if (!wynik.length) wynik.push(nowaStr()); K.strony = wynik.concat(spisS); przelejWszystko();
+  let opl = false; doUl.forEach(({ P, obr }) => obr.forEach(z => { const L = lancuch(K.strony.indexOf(P)); let st = 0, cel = L[L.length - 1], lok = 0;
+    for (let k = 0; k < L.length; k++) { const S = K.strony[L[k]], N = K.strony[L[k + 1]], nast = st + S.t.length + (N ? (N.sep != null ? N.sep.length : 1) : 0); if (z.off < nast || k === L.length - 1) { cel = L[k]; lok = Math.max(0, Math.min(S.t.length, z.off - st)); break; } st = nast; }
+    const S = K.strony[cel], tops = mierzAkapity(S, cel, false), q = Math.min(tops.length - 1, akapitNr(S.t, lok)); z.o.y = Math.round(Math.max(0, Math.min(PH - z.o.w * z.o.r, GT() + (tops[q] || 0) + z.dy))); S.ob.push(z.o); if (z.o.opl) opl = true; }));
+  if (opl) przelejWszystko();
+  akt = null; wybO = null; s = Math.max(-1, Math.min(maxS(), s)); zapiszPozniej(); rysuj(); }
+function spisOdswiez() { if (!K) return; const stare = K.strony.filter(S => S.spis), n = (K.spisL || []).length; if (!stare.length && !n) return; if (n) spisSync();
   K.strony = K.strony.filter(S => !S.spis); if (!n) { if (!K.strony.length) K.strony.push(nowaStr()); return; }
   const f = (stare[0] || {}).f || 18, H = PH - GT() - MB / Q - 16, w = f * (K.inter || 1.5), n1 = Math.max(1, Math.floor((H - f * 1.35 * (K.inter || 1.5) - f * .7) / w)), nN = Math.max(1, Math.floor(H / w));
   let od = 0, k = 0; do { const S = stare[k] || nowaStr({ f }); S.spis = true; S.f = f; S.od = od; S.ile = k ? nN : n1; od += S.ile; K.strony.push(S); k++; } while (od < n); }
@@ -1553,25 +1599,28 @@ function spisEl(S) { const e = document.createElement('div'); e.className = 'spi
   spisLista().slice(S.od, S.od + S.ile).forEach((x, k) => { const w = document.createElement('div'); w.className = 'sW'; [['b', S.od + k + 1 + '.'], ['span', x.t], ['i', ''], ['em', x.n]].forEach(([tg, tx]) => { const q = document.createElement(tg); q.textContent = tx; w.appendChild(q); });
     w.onpointerdown = ev => ev.stopPropagation(); w.onclick = () => { const i = x.n - 1; if (!K.strony[i]) return; if (ZW.on) return zwojDo(i); if (TEL) return telIdz(i); akt = i; idz(rozkladowkaStrony(i)); }; e.appendChild(w); });   /* klik w wiersz spisu prowadzi na tę stronę */
   return e; }
-function spisPanel() { const N = $('sSpisN'), L = $('sSpisL'); if (!K || !N) return; const a = s >= 0 ? aktStr() : null;
+function spisPanel() { const N = $('sSpisN'), L = $('sSpisL'); if (!K || !N) return; const a = s >= 0 ? aktStr() : null; if (spisEd && !(K.spisL || []).includes(spisEd)) spisEd = null; $('sSpisT').disabled = !spisEd; if (!spisEd && document.activeElement !== $('sSpisT')) $('sSpisT').value = '';   /* pole tytułu służy tylko do poprawienia klikniętego wpisu — nowy tytuł powstaje wyłącznie przyciskiem „Wklej zaznaczony tekst” */
   if (document.activeElement !== N && !spisRecz) N.value = a != null && !K.strony[a].spis ? a + 1 : '';   /* numer strony, na której jest kliknięte */
   if (spisEd && !(K.spisL || []).includes(spisEd)) spisEd = null; const kl = JSON.stringify(K.spisL || []) + '|' + (spisEd ? K.spisL.indexOf(spisEd) : ''); if (kl === spisKl) return; spisKl = kl; L.innerHTML = '';
   spisLista().forEach(x => { const r = document.createElement('div'); r.className = 'sL' + (x === spisEd ? ' ed' : ''); [['b', x.n], ['span', x.t], ['u', '✕']].forEach(([tg, tx]) => { const q = document.createElement(tg); q.textContent = tx; r.appendChild(q); }); r.lastChild.title = 'Usuń ze spisu';
     r.lastChild.onclick = e => { e.stopPropagation(); const i = K.spisL.indexOf(x); if (i >= 0) K.spisL.splice(i, 1); if (spisEd === x) { spisEd = null; spisRecz = false; $('sSpisT').value = ''; } zapiszPozniej(); rysuj(); };   /* usuwa tylko ✕ */
-    r.onclick = () => { spisEd = x; spisRecz = true; $('sSpisT').value = x.t; N.value = x.n; spisPanel(); $('sSpisT').focus(); };   /* klik w tytuł: tytuł i numer stają w polach do poprawienia (wpis zostaje na liście); Enter zapisuje poprawkę */
-    /* PRZECIĄGANIE: kilka tytułów z tej samej strony — przeciągnięty na drugi zamienia się z nim miejscami (między różnymi stronami kolejność dają numery) */
+    r.onclick = () => { const i = x.n - 1; if (!K.strony[i] || leci) return; akt = i; idz(rozkladowkaStrony(i)); };   /* klik w tytuł: książka otwiera się na jego stronie */
+    /* PRZECIĄGANIE: tytuł upuszczony na inny staje w jego miejscu — a w książce cały jego dział przechodzi razem z nim */
     r.draggable = true; r.ondragstart = e => { spisCiag = x; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', x.t); } catch (_) {} r.classList.add('ciag'); };
     r.ondragend = () => { spisCiag = null; L.querySelectorAll('.ciag, .cel').forEach(q => q.classList.remove('ciag', 'cel')); };
-    r.ondragover = e => { if (!spisCiag || spisCiag === x || spisCiag.n !== x.n) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'move'; r.classList.add('cel'); }; r.ondragleave = () => r.classList.remove('cel');
-    r.ondrop = e => { if (!spisCiag || spisCiag === x || spisCiag.n !== x.n) return; e.preventDefault(); e.stopPropagation(); const a = K.spisL.indexOf(spisCiag), b = K.spisL.indexOf(x); spisCiag = null; if (a < 0 || b < 0) return; [K.spisL[a], K.spisL[b]] = [K.spisL[b], K.spisL[a]]; zapiszPozniej(); rysuj(); };
+    const mozna = () => spisCiag && spisCiag !== x && SPK.has(spisCiag.id) && SPK.has(x.id);
+    r.ondragover = e => { if (!mozna()) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'move'; r.classList.add('cel'); }; r.ondragleave = () => r.classList.remove('cel');
+    r.ondrop = e => { if (!mozna()) return; e.preventDefault(); e.stopPropagation(); const kol = K.spisL.filter(q => SPK.has(q.id)).map(q => q.id), a = kol.indexOf(spisCiag.id), b = kol.indexOf(x.id); spisCiag = null; if (a < 0 || b < 0) return; kol.splice(b, 0, kol.splice(a, 1)[0]); spisPrzestaw(kol); };
     L.appendChild(r); }); }
 const spisTrzes = e => e.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], 260);
-function spisDodaj(t, n, nowy) { t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120); n = Math.round(+n); if (!K || !t || !(n >= 1)) return false; if (!K.spisL) K.spisL = [];
-  if (!nowy && spisEd && K.spisL.includes(spisEd)) { spisEd.t = t; spisEd.n = n; } else if (!K.spisL.some(x => x.t === t && x.n === n)) K.spisL.push({ t, n }); spisEd = null; spisKl = null; spisRecz = false; $('sSpisT').value = ''; zapiszPozniej(); rysuj(); return true; }
+function spisDodaj(t, n, nowy, kotw) { t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120); n = Math.round(+n); if (!K || !t || !(n >= 1)) return false; if (!K.spisL) K.spisL = [];
+  if (!nowy && spisEd && K.spisL.includes(spisEd)) { spisEd.t = t; }   /* poprawka: zmienia się tylko napis w spisie — dział i jego miejsce w tekście zostają */
+  else if (!K.spisL.some(x => x.t === t && x.n === n)) { const e = { t, n, id: spisId(), pr: 1 }; K.spisL.push(e); if (!(kotw && spisKotwicz(e, kotw.i, kotw.a))) spisSzukaj(e); } spisEd = null; spisKl = null; spisRecz = false; $('sSpisT').value = ''; zapiszPozniej(); rysuj(); return true; }
 $('sSpisWklej').onpointerdown = e => e.preventDefault();   /* klik nie zdejmuje zaznaczenia */
 $('sSpisWklej').onclick = e => { const b = e.currentTarget, sel = getSelection(), n = sel.rangeCount && !sel.isCollapsed ? sel.anchorNode : null, el = n && (n.nodeType === 1 ? n : n.parentNode), st = el && el.closest && el.closest('#ksiazka .pol .strona[data-i]'), i = st ? +st.dataset.i : NaN;
-  if (!st || !(i >= 0) || !spisDodaj(sel.toString(), i + 1, true)) spisTrzes(b); };
-['sSpisT', 'sSpisN'].forEach(id => { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && spisEd) { spisEd = null; spisRecz = false; $('sSpisT').value = ''; spisPanel(); return; } if (e.key !== 'Enter') return; e.preventDefault(); const a = s >= 0 ? aktStr() : null, n = $('sSpisN').value !== '' ? +$('sSpisN').value : (a != null ? a + 1 : 0); if (!spisDodaj($('sSpisT').value, n)) spisTrzes($('sSpisT')); else $('sSpisT').focus(); }; });
+  const ta = el && el.closest('.ta'), wTekscie = ta && ta.parentNode === st && !ta.classList.contains('nad') && K.strony[i] && K.strony[i].typ === 'tekst', tx = sel.toString(), kotw = wTekscie ? { i, a: zaznEd(ta).a } : null;   /* miejsce pierwszej litery tytułu — tu zaczyna się dział */
+  if (!st || !(i >= 0) || !spisDodaj(tx, i + 1, true, kotw)) spisTrzes(b); };
+['sSpisT', 'sSpisN'].forEach(id => { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && spisEd) { spisEd = null; spisRecz = false; $('sSpisT').value = ''; spisPanel(); return; } if (e.key !== 'Enter') return; e.preventDefault(); if (!spisEd) return;   /* ręcznie nie da się dodać tytułu */ const a = s >= 0 ? aktStr() : null, n = $('sSpisN').value !== '' ? +$('sSpisN').value : (a != null ? a + 1 : 0); if (!spisDodaj($('sSpisT').value, n)) spisTrzes($('sSpisT')); else $('sSpisT').focus(); }; });
 $('sSpisN').oninput = () => { spisRecz = $('sSpisN').value !== ''; };
 ['sMniej', 'sWiecej', 'sInter'].forEach(id => { $(id).onpointerdown = e => e.preventDefault(); });   /* klik nie zdejmuje zaznaczenia z tekstu */
 $('sInter').onclick = e => { e.currentTarget.blur(); INTER = !INTER; e.currentTarget.classList.toggle('wl', INTER); $('sMniej').title = INTER ? 'Mniejszy odstęp między linijkami' : 'Mniejsze litery'; $('sWiecej').title = INTER ? 'Większy odstęp między linijkami' : 'Większe litery'; };
@@ -2402,7 +2451,7 @@ function miniUklad() { if (TEL) return; document.body.classList.add('miniU'); co
   $('kHtml').insertAdjacentElement('afterend', $('kCofnij'));   /* mini: Cofnij dopiero za trzema przyciskami zapisu */
   MSEK = {
     ks: BEZ ? sek('Książka', $('kTytul'), $('kAutor'), $('kNapis'), $('kKolory'), $('kFormat')) : DWA ? sek('Książka', $('kTytul'), $('kAutor'), $('kNapis'), $('kKolory'), $('kFormat'), $('kKatW'), $('kKat')) : sek('Książka', $('kTytul'), $('kAutor'), $('kKolory'), $('kFormat')),
-    sp: sek('Spis treści', $('sSpisWklej'), rz($('sSpisT'), $('sSpisN')), $('sSpisL')),
+    sp: sek('Spis treści', $('sSpisWklej'), $('sSpisL')),   /* pola do ręcznego wpisywania tytułu i numeru usunięte z paneliku — tytuł powstaje tylko przyciskiem */
     str: sek('Strony', rz($('sDodaj'), $('sUsun')), $('sPoleTekst'), $('kIle'), rz($('tKopiuj'), wask($('tWklej')), wask($('tUsun'))), $('tKs'), $('tTyt'), $('tRozm').parentNode, $('tOdst').parentNode, $('tMP').parentNode, $('tML').parentNode, $('tMG').parentNode, $('uTyp'), $('uOd').parentNode),
     tx: sek('Tekst', txW, $('narzTekst'), $('narzNuty')),
     wst: sek('Wstaw', $('sZdjecie'), document.querySelector('.obW'), $('sNaklejka'), $('ytW'), $('sOlowek'), $('olPasek')),
